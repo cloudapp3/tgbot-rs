@@ -1,0 +1,12 @@
+[package]
+name = "tgbot-ext"
+description = "Application layer for tgbot-rs: handler routing, middleware, bounded update dispatch."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+tgbot-rs = { path = "../core" }
+tokio = { workspace = true }

@@ -1,0 +1,27 @@
+[package]
+name = "tgbot-rs"
+description = "Strongly typed Telegram Bot API SDK for Rust, generated from the official docs like its Go sibling."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+keywords = ["telegram", "bot", "telegram-bot-api", "sdk"]
+categories = ["api-bindings"]
+
+[features]
+default = []
+# Optional built-in HTTPS transport; everything else is dependency-free.
+http = ["dep:reqwest"]
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+reqwest = { workspace = true, optional = true }
+
+[dev-dependencies]
+tokio = { workspace = true }
+
+[lib]
+name = "tgbot_rs"
