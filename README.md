@@ -75,6 +75,7 @@ Same ethos as the Go SDK, translated to Rust idioms:
 ```bash
 cargo check --workspace
 cargo test --workspace --all-features
+cargo bench -p tgbot-rs   # codec microbenchmarks
 ```
 
 ## License

@@ -75,6 +75,7 @@ Go SDK と同じ思想を Rust の流儀に翻訳したもの：
 ```bash
 cargo check --workspace
 cargo test --workspace --all-features
+cargo bench -p tgbot-rs   # コーデック・マイクロベンチマーク
 ```
 
 ## ライセンス

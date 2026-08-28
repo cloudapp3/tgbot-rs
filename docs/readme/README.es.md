@@ -79,6 +79,7 @@ La misma ética que el SDK de Go, traducida a modismos de Rust:
 ```bash
 cargo check --workspace
 cargo test --workspace --all-features
+cargo bench -p tgbot-rs   # microbenchmarks de códec
 ```
 
 ## Licencia

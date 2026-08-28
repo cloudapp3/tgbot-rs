@@ -46,42 +46,53 @@ impl Bot {
         params: &P,
     ) -> Result<T, Error> {
         let raw = self.transport.send(&Call::new(method, params)).await?;
-        let result = unwrap_envelope(&raw)?;
-        serde_json::from_value(result).map_err(|e| Error::Decode(e.to_string()))
+        unwrap_envelope(&raw)
     }
 }
 
-/// Parse a Telegram reply: check the `ok` envelope, surface 429 as
-/// [`Error::RateLimited`] (carrying `retry_after`), else return `result`.
-fn unwrap_envelope(raw: &str) -> Result<serde_json::Value, Error> {
-    let mut value: serde_json::Value =
+/// Wire shape of a Bot API reply; `result` decodes straight into the
+/// caller's type without an intermediate `Value` tree. `Option` fields are
+/// implicitly optional in serde, which also keeps the derive free of
+/// spurious `T: Default` bounds.
+#[derive(serde::Deserialize)]
+struct Envelope<T> {
+    ok: bool,
+    error_code: Option<i64>,
+    description: Option<String>,
+    parameters: Option<ErrorParameters>,
+    result: Option<T>,
+}
+
+#[derive(serde::Deserialize)]
+struct ErrorParameters {
+    retry_after: Option<u64>,
+}
+
+/// Parse a Telegram reply in a single pass: check the `ok` envelope, surface
+/// 429 as [`Error::RateLimited`] (carrying `retry_after`), else decode the
+/// `result` field straight into `T`.
+fn unwrap_envelope<T: DeserializeOwned>(raw: &str) -> Result<T, Error> {
+    let envelope: Envelope<T> =
         serde_json::from_str(raw).map_err(|e| Error::Decode(e.to_string()))?;
-
-    if value.get("ok").and_then(serde_json::Value::as_bool) != Some(true) {
-        let code = value
-            .get("error_code")
-            .and_then(serde_json::Value::as_i64)
-            .unwrap_or(-1);
-        let description = value
-            .get("description")
-            .and_then(serde_json::Value::as_str)
-            .unwrap_or("unknown error")
-            .to_owned();
-
+    if !envelope.ok {
+        let code = envelope.error_code.unwrap_or(-1);
+        let description = envelope
+            .description
+            .unwrap_or_else(|| "unknown error".to_owned());
         if code == 429 {
-            let retry_after = value
-                .pointer("/parameters/retry_after")
-                .and_then(serde_json::Value::as_u64)
-                .map(std::time::Duration::from_secs);
-            return Err(Error::RateLimited { retry_after });
+            return Err(Error::RateLimited {
+                retry_after: envelope
+                    .parameters
+                    .and_then(|parameters| parameters.retry_after)
+                    .map(std::time::Duration::from_secs),
+            });
         }
         return Err(Error::Api { code, description });
     }
 
-    match value.as_object_mut() {
-        Some(map) => Ok(map.remove("result").unwrap_or(serde_json::Value::Null)),
-        None => Err(Error::Decode("envelope is not a JSON object".into())),
-    }
+    envelope
+        .result
+        .ok_or_else(|| Error::Decode("ok envelope without a result".into()))
 }
 
 #[cfg(test)]
@@ -90,13 +101,20 @@ mod tests {
 
     #[test]
     fn ok_envelope_unwraps_result() {
-        let out = unwrap_envelope(r#"{"ok":true,"result":{"id":42}}"#).unwrap();
+        let out: serde_json::Value =
+            unwrap_envelope(r#"{"ok":true,"result":{"id":42}}"#).unwrap();
         assert_eq!(out, serde_json::json!({"id": 42}));
     }
 
     #[test]
+    fn ok_envelope_without_result_is_a_decode_error() {
+        let err: Result<serde_json::Value, _> = unwrap_envelope(r#"{"ok":true}"#);
+        assert!(matches!(err, Err(Error::Decode(_))));
+    }
+
+    #[test]
     fn rate_limit_carries_retry_after() {
-        let err = unwrap_envelope(
+        let err = unwrap_envelope::<serde_json::Value>(
             r#"{"ok":false,"error_code":429,"description":"Too Many Requests",
                 "parameters":{"retry_after":9}}"#,
         )
@@ -105,10 +123,20 @@ mod tests {
     }
 
     #[test]
+    fn rate_limit_without_parameters_keeps_retry_after_unset() {
+        let err = unwrap_envelope::<serde_json::Value>(
+            r#"{"ok":false,"error_code":429,"description":"Too Many Requests"}"#,
+        )
+        .unwrap_err();
+        assert!(matches!(err, Error::RateLimited { retry_after: None }));
+    }
+
+    #[test]
     fn api_error_keeps_code_and_description() {
-        let err =
-            unwrap_envelope(r#"{"ok":false,"error_code":400,"description":"chat not found"}"#)
-                .unwrap_err();
+        let err = unwrap_envelope::<serde_json::Value>(
+            r#"{"ok":false,"error_code":400,"description":"chat not found"}"#,
+        )
+        .unwrap_err();
         assert!(matches!(err, Error::Api { code: 400, .. }));
     }
 }

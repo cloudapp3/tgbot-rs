@@ -70,6 +70,7 @@ async fn main() -> Result<(), tgbot_rs::Error> {
 ```bash
 cargo check --workspace
 cargo test --workspace --all-features
+cargo bench -p tgbot-rs   # 编解码微基准
 ```
 
 ## 许可证
