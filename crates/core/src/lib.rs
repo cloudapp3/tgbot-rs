@@ -7,7 +7,7 @@
 //! ## Layout
 //!
 //! * `types` / `methods` — generated from the official docs via the shared IR
-//!   (see `tools/codegen/README.md`). Reserved while the emitter is built.
+//!   (see `tools/codegen/README.md`); regenerate, never hand-edit.
 //! * `chat_id`, `input_file` — hand-maintained union helpers that generated
 //!   code references.
 //! * `transport` — pluggable HTTP boundary; the optional built-in HTTPS
@@ -18,9 +18,8 @@
 //! # use tgbot_rs::Bot;
 //! # async fn demo() -> Result<(), tgbot_rs::Error> {
 //! let bot = Bot::new("<BOT_TOKEN>")?;
-//! // Typed method wrappers (`SendMessageParams`, ...) arrive with codegen;
-//! // every generated wrapper funnels through `Bot::call` below.
-//! # let _ = bot;
+//! let me = bot.get_me(&Default::default()).await?;
+//! # let _ = me;
 //! # Ok(())
 //! # }
 //! ```
