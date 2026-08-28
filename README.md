@@ -1,13 +1,51 @@
 # tgbot-rs
 
+[English](./README.md) | [简体中文](./docs/readme/README.zh-CN.md) | [Español](./docs/readme/README.es.md) | [日本語](./docs/readme/README.ja.md)
+
 Strongly typed Telegram Bot API SDK for Rust — the Rust sibling of
 [cloudapp3/tgbot](https://github.com/cloudapp3/tgbot) (Go). Both are produced
 from one generation pipeline that tracks the official Bot API documentation,
 so both languages stay aligned at the same API level.
 
-> **Status: scaffolding.** The workspace layout, transport seam, and codegen
-> plan below are real and compiling; generated types/methods land as the IR
-> emitter comes online ([tools/codegen](tools/codegen/README.md)).
+> **Status:** the generated core compiles — `types` / `methods` cover
+> **Bot API 10.3** (August 24, 2026) with 400 types and 185 method wrappers.
+> `tgbot-ext` (handler groups, middleware, bounded dispatch) is still
+> scaffolding.
+
+## Install
+
+```toml
+[dependencies]
+tgbot-rs = { git = "https://github.com/cloudapp3/tgbot-rs", features = ["http"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+```
+
+The default build pulls in no HTTP stack; the `http` feature opts into the
+built-in `reqwest` + rustls transport. A crates.io release is planned — until
+then, depend on the git repository as above.
+
+## Quick start
+
+```rust
+use tgbot_rs::methods::SendMessageParams;
+use tgbot_rs::{Bot, ChatId};
+
+#[tokio::main]
+async fn main() -> Result<(), tgbot_rs::Error> {
+    let bot = Bot::new("BOT_TOKEN")?;
+
+    let me = bot.get_me(&Default::default()).await?;
+    println!("hello, I am {}", me.first_name);
+
+    bot.send_message(&SendMessageParams::new(ChatId::from(123_456i64), "Hello!"))
+        .await?;
+    Ok(())
+}
+```
+
+Every generated wrapper funnels through [`Bot::call`], keeping retries/backoff
+and error mapping centralized — 429 answers surface as `Error::RateLimited`
+carrying Telegram's `retry_after`.
 
 ## Design principles
 
