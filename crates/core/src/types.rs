@@ -7,23 +7,21 @@
 
 use serde::{Deserialize, Serialize};
 
-
 /// Union of `Message`, `bool` as documented by a composite field or return expression.
 ///
 /// Decoding relies on JSON-shape disjointness between members
-/// (`#[serde(untagged)]`); declaration order follows the official docs.
+/// (`#[serde(untagged)]`); more-specific required-field supersets precede subsets.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum MessageOrBool {
-    Message(Message),
+    Message(Box<Message>),
     Boolean(bool),
 }
 
 /// Union of `BackgroundFillSolid`, `BackgroundFillGradient`, `BackgroundFillFreeformGradient` as documented under its own documentation page.
 ///
-/// Decoding relies on JSON-shape disjointness between members
-/// (`#[serde(untagged)]`); declaration order follows the official docs.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+/// Dispatches deserialization by the `type` discriminator field.
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum BackgroundFill {
     BackgroundFillSolid(BackgroundFillSolid),
@@ -31,24 +29,92 @@ pub enum BackgroundFill {
     BackgroundFillFreeformGradient(BackgroundFillFreeformGradient),
 }
 
+impl<'de> serde::Deserialize<'de> for BackgroundFill {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let target = match value.get("type").and_then(serde_json::Value::as_str) {
+            Some("solid") => 0usize,
+            Some("gradient") => 1usize,
+            Some("freeform_gradient") => 2usize,
+            Some(other) => {
+                return Err(serde::de::Error::custom(format!(
+                    "unknown `BackgroundFill` variant tag `{other}` in field `type`"
+                )));
+            }
+            None => {
+                return Err(serde::de::Error::custom(
+                    "missing or non-string discriminator field `type` for `BackgroundFill`",
+                ));
+            }
+        };
+        match target {
+            0 => serde_json::from_value(value)
+                .map(BackgroundFill::BackgroundFillSolid)
+                .map_err(serde::de::Error::custom),
+            1 => serde_json::from_value(value)
+                .map(BackgroundFill::BackgroundFillGradient)
+                .map_err(serde::de::Error::custom),
+            2 => serde_json::from_value(value)
+                .map(BackgroundFill::BackgroundFillFreeformGradient)
+                .map_err(serde::de::Error::custom),
+            _ => unreachable!(),
+        }
+    }
+}
+
 /// Union of `BackgroundTypeFill`, `BackgroundTypeWallpaper`, `BackgroundTypePattern`, `BackgroundTypeChatTheme` as documented under its own documentation page.
 ///
-/// Decoding relies on JSON-shape disjointness between members
-/// (`#[serde(untagged)]`); declaration order follows the official docs.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+/// Dispatches deserialization by the `type` discriminator field.
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum BackgroundType {
     BackgroundTypeFill(BackgroundTypeFill),
-    BackgroundTypeWallpaper(BackgroundTypeWallpaper),
-    BackgroundTypePattern(BackgroundTypePattern),
+    BackgroundTypeWallpaper(Box<BackgroundTypeWallpaper>),
+    BackgroundTypePattern(Box<BackgroundTypePattern>),
     BackgroundTypeChatTheme(BackgroundTypeChatTheme),
+}
+
+impl<'de> serde::Deserialize<'de> for BackgroundType {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let target = match value.get("type").and_then(serde_json::Value::as_str) {
+            Some("fill") => 0usize,
+            Some("wallpaper") => 1usize,
+            Some("pattern") => 2usize,
+            Some("chat_theme") => 3usize,
+            Some(other) => {
+                return Err(serde::de::Error::custom(format!(
+                    "unknown `BackgroundType` variant tag `{other}` in field `type`"
+                )));
+            }
+            None => {
+                return Err(serde::de::Error::custom(
+                    "missing or non-string discriminator field `type` for `BackgroundType`",
+                ));
+            }
+        };
+        match target {
+            0 => serde_json::from_value(value)
+                .map(BackgroundType::BackgroundTypeFill)
+                .map_err(serde::de::Error::custom),
+            1 => serde_json::from_value::<BackgroundTypeWallpaper>(value)
+                .map(|inner| BackgroundType::BackgroundTypeWallpaper(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            2 => serde_json::from_value::<BackgroundTypePattern>(value)
+                .map(|inner| BackgroundType::BackgroundTypePattern(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            3 => serde_json::from_value(value)
+                .map(BackgroundType::BackgroundTypeChatTheme)
+                .map_err(serde::de::Error::custom),
+            _ => unreachable!(),
+        }
+    }
 }
 
 /// Union of `BotCommandScopeDefault`, `BotCommandScopeAllPrivateChats`, `BotCommandScopeAllGroupChats`, `BotCommandScopeAllChatAdministrators`, `BotCommandScopeChat`, `BotCommandScopeChatAdministrators`, `BotCommandScopeChatMember` as documented under its own documentation page.
 ///
-/// Decoding relies on JSON-shape disjointness between members
-/// (`#[serde(untagged)]`); declaration order follows the official docs.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+/// Dispatches deserialization by the `type` discriminator field.
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum BotCommandScope {
     BotCommandScopeDefault(BotCommandScopeDefault),
@@ -60,154 +126,621 @@ pub enum BotCommandScope {
     BotCommandScopeChatMember(BotCommandScopeChatMember),
 }
 
+impl<'de> serde::Deserialize<'de> for BotCommandScope {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let target = match value.get("type").and_then(serde_json::Value::as_str) {
+            Some("default") => 0usize,
+            Some("all_private_chats") => 1usize,
+            Some("all_group_chats") => 2usize,
+            Some("all_chat_administrators") => 3usize,
+            Some("chat") => 4usize,
+            Some("chat_administrators") => 5usize,
+            Some("chat_member") => 6usize,
+            Some(other) => {
+                return Err(serde::de::Error::custom(format!(
+                    "unknown `BotCommandScope` variant tag `{other}` in field `type`"
+                )));
+            }
+            None => {
+                return Err(serde::de::Error::custom(
+                    "missing or non-string discriminator field `type` for `BotCommandScope`",
+                ));
+            }
+        };
+        match target {
+            0 => serde_json::from_value(value)
+                .map(BotCommandScope::BotCommandScopeDefault)
+                .map_err(serde::de::Error::custom),
+            1 => serde_json::from_value(value)
+                .map(BotCommandScope::BotCommandScopeAllPrivateChats)
+                .map_err(serde::de::Error::custom),
+            2 => serde_json::from_value(value)
+                .map(BotCommandScope::BotCommandScopeAllGroupChats)
+                .map_err(serde::de::Error::custom),
+            3 => serde_json::from_value(value)
+                .map(BotCommandScope::BotCommandScopeAllChatAdministrators)
+                .map_err(serde::de::Error::custom),
+            4 => serde_json::from_value(value)
+                .map(BotCommandScope::BotCommandScopeChat)
+                .map_err(serde::de::Error::custom),
+            5 => serde_json::from_value(value)
+                .map(BotCommandScope::BotCommandScopeChatAdministrators)
+                .map_err(serde::de::Error::custom),
+            6 => serde_json::from_value(value)
+                .map(BotCommandScope::BotCommandScopeChatMember)
+                .map_err(serde::de::Error::custom),
+            _ => unreachable!(),
+        }
+    }
+}
+
 /// Union of `ChatBoostSourcePremium`, `ChatBoostSourceGiftCode`, `ChatBoostSourceGiveaway` as documented under its own documentation page.
 ///
-/// Decoding relies on JSON-shape disjointness between members
-/// (`#[serde(untagged)]`); declaration order follows the official docs.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+/// Dispatches deserialization by the `source` discriminator field.
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum ChatBoostSource {
-    ChatBoostSourcePremium(ChatBoostSourcePremium),
-    ChatBoostSourceGiftCode(ChatBoostSourceGiftCode),
-    ChatBoostSourceGiveaway(ChatBoostSourceGiveaway),
+    ChatBoostSourcePremium(Box<ChatBoostSourcePremium>),
+    ChatBoostSourceGiftCode(Box<ChatBoostSourceGiftCode>),
+    ChatBoostSourceGiveaway(Box<ChatBoostSourceGiveaway>),
+}
+
+impl<'de> serde::Deserialize<'de> for ChatBoostSource {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let target = match value.get("source").and_then(serde_json::Value::as_str) {
+            Some("premium") => 0usize,
+            Some("gift_code") => 1usize,
+            Some("giveaway") => 2usize,
+            Some(other) => {
+                return Err(serde::de::Error::custom(format!(
+                    "unknown `ChatBoostSource` variant tag `{other}` in field `source`"
+                )));
+            }
+            None => {
+                return Err(serde::de::Error::custom(
+                    "missing or non-string discriminator field `source` for `ChatBoostSource`",
+                ));
+            }
+        };
+        match target {
+            0 => serde_json::from_value::<ChatBoostSourcePremium>(value)
+                .map(|inner| ChatBoostSource::ChatBoostSourcePremium(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            1 => serde_json::from_value::<ChatBoostSourceGiftCode>(value)
+                .map(|inner| ChatBoostSource::ChatBoostSourceGiftCode(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            2 => serde_json::from_value::<ChatBoostSourceGiveaway>(value)
+                .map(|inner| ChatBoostSource::ChatBoostSourceGiveaway(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            _ => unreachable!(),
+        }
+    }
 }
 
 /// Union of `ChatMemberOwner`, `ChatMemberAdministrator`, `ChatMemberMember`, `ChatMemberRestricted`, `ChatMemberLeft`, `ChatMemberBanned` as documented under its own documentation page.
 ///
-/// Decoding relies on JSON-shape disjointness between members
-/// (`#[serde(untagged)]`); declaration order follows the official docs.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+/// Dispatches deserialization by the `status` discriminator field.
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum ChatMember {
-    ChatMemberOwner(ChatMemberOwner),
-    ChatMemberAdministrator(ChatMemberAdministrator),
-    ChatMemberMember(ChatMemberMember),
-    ChatMemberRestricted(ChatMemberRestricted),
-    ChatMemberLeft(ChatMemberLeft),
-    ChatMemberBanned(ChatMemberBanned),
+    ChatMemberOwner(Box<ChatMemberOwner>),
+    ChatMemberAdministrator(Box<ChatMemberAdministrator>),
+    ChatMemberMember(Box<ChatMemberMember>),
+    ChatMemberRestricted(Box<ChatMemberRestricted>),
+    ChatMemberLeft(Box<ChatMemberLeft>),
+    ChatMemberBanned(Box<ChatMemberBanned>),
+}
+
+impl<'de> serde::Deserialize<'de> for ChatMember {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let target = match value.get("status").and_then(serde_json::Value::as_str) {
+            Some("creator") => 0usize,
+            Some("administrator") => 1usize,
+            Some("member") => 2usize,
+            Some("restricted") => 3usize,
+            Some("left") => 4usize,
+            Some("kicked") => 5usize,
+            Some(other) => {
+                return Err(serde::de::Error::custom(format!(
+                    "unknown `ChatMember` variant tag `{other}` in field `status`"
+                )));
+            }
+            None => {
+                return Err(serde::de::Error::custom(
+                    "missing or non-string discriminator field `status` for `ChatMember`",
+                ));
+            }
+        };
+        match target {
+            0 => serde_json::from_value::<ChatMemberOwner>(value)
+                .map(|inner| ChatMember::ChatMemberOwner(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            1 => serde_json::from_value::<ChatMemberAdministrator>(value)
+                .map(|inner| ChatMember::ChatMemberAdministrator(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            2 => serde_json::from_value::<ChatMemberMember>(value)
+                .map(|inner| ChatMember::ChatMemberMember(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            3 => serde_json::from_value::<ChatMemberRestricted>(value)
+                .map(|inner| ChatMember::ChatMemberRestricted(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            4 => serde_json::from_value::<ChatMemberLeft>(value)
+                .map(|inner| ChatMember::ChatMemberLeft(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            5 => serde_json::from_value::<ChatMemberBanned>(value)
+                .map(|inner| ChatMember::ChatMemberBanned(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            _ => unreachable!(),
+        }
+    }
 }
 
 /// Union of `InlineQueryResultCachedAudio`, `InlineQueryResultCachedDocument`, `InlineQueryResultCachedGif`, `InlineQueryResultCachedMpeg4Gif`, `InlineQueryResultCachedPhoto`, `InlineQueryResultCachedSticker`, `InlineQueryResultCachedVideo`, `InlineQueryResultCachedVoice`, `InlineQueryResultArticle`, `InlineQueryResultAudio`, `InlineQueryResultContact`, `InlineQueryResultGame`, `InlineQueryResultDocument`, `InlineQueryResultGif`, `InlineQueryResultLocation`, `InlineQueryResultMpeg4Gif`, `InlineQueryResultPhoto`, `InlineQueryResultVenue`, `InlineQueryResultVideo`, `InlineQueryResultVoice` as documented under its own documentation page.
 ///
-/// Decoding relies on JSON-shape disjointness between members
-/// (`#[serde(untagged)]`); declaration order follows the official docs.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+/// Dispatches deserialization by the `type` discriminator field.
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum InlineQueryResult {
-    InlineQueryResultCachedAudio(InlineQueryResultCachedAudio),
-    InlineQueryResultCachedDocument(InlineQueryResultCachedDocument),
-    InlineQueryResultCachedGif(InlineQueryResultCachedGif),
-    InlineQueryResultCachedMpeg4Gif(InlineQueryResultCachedMpeg4Gif),
-    InlineQueryResultCachedPhoto(InlineQueryResultCachedPhoto),
+    InlineQueryResultCachedAudio(Box<InlineQueryResultCachedAudio>),
+    InlineQueryResultCachedDocument(Box<InlineQueryResultCachedDocument>),
+    InlineQueryResultCachedGif(Box<InlineQueryResultCachedGif>),
+    InlineQueryResultCachedMpeg4Gif(Box<InlineQueryResultCachedMpeg4Gif>),
+    InlineQueryResultCachedPhoto(Box<InlineQueryResultCachedPhoto>),
     InlineQueryResultCachedSticker(InlineQueryResultCachedSticker),
-    InlineQueryResultCachedVideo(InlineQueryResultCachedVideo),
-    InlineQueryResultCachedVoice(InlineQueryResultCachedVoice),
-    InlineQueryResultArticle(InlineQueryResultArticle),
-    InlineQueryResultAudio(InlineQueryResultAudio),
-    InlineQueryResultContact(InlineQueryResultContact),
+    InlineQueryResultCachedVideo(Box<InlineQueryResultCachedVideo>),
+    InlineQueryResultCachedVoice(Box<InlineQueryResultCachedVoice>),
+    InlineQueryResultArticle(Box<InlineQueryResultArticle>),
+    InlineQueryResultAudio(Box<InlineQueryResultAudio>),
+    InlineQueryResultContact(Box<InlineQueryResultContact>),
     InlineQueryResultGame(InlineQueryResultGame),
-    InlineQueryResultDocument(InlineQueryResultDocument),
-    InlineQueryResultGif(InlineQueryResultGif),
-    InlineQueryResultLocation(InlineQueryResultLocation),
-    InlineQueryResultMpeg4Gif(InlineQueryResultMpeg4Gif),
-    InlineQueryResultPhoto(InlineQueryResultPhoto),
-    InlineQueryResultVenue(InlineQueryResultVenue),
-    InlineQueryResultVideo(InlineQueryResultVideo),
-    InlineQueryResultVoice(InlineQueryResultVoice),
+    InlineQueryResultDocument(Box<InlineQueryResultDocument>),
+    InlineQueryResultGif(Box<InlineQueryResultGif>),
+    InlineQueryResultLocation(Box<InlineQueryResultLocation>),
+    InlineQueryResultMpeg4Gif(Box<InlineQueryResultMpeg4Gif>),
+    InlineQueryResultPhoto(Box<InlineQueryResultPhoto>),
+    InlineQueryResultVenue(Box<InlineQueryResultVenue>),
+    InlineQueryResultVideo(Box<InlineQueryResultVideo>),
+    InlineQueryResultVoice(Box<InlineQueryResultVoice>),
+}
+
+impl<'de> serde::Deserialize<'de> for InlineQueryResult {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let target = match value.get("type").and_then(serde_json::Value::as_str) {
+            Some("audio") => {
+                if value.get("audio_file_id").is_some() {
+                    0usize
+                } else {
+                    9usize
+                }
+            }
+            Some("document") => {
+                if value.get("document_file_id").is_some() {
+                    1usize
+                } else {
+                    12usize
+                }
+            }
+            Some("gif") => {
+                if value.get("gif_file_id").is_some() {
+                    2usize
+                } else {
+                    13usize
+                }
+            }
+            Some("mpeg4_gif") => {
+                if value.get("mpeg4_file_id").is_some() {
+                    3usize
+                } else {
+                    15usize
+                }
+            }
+            Some("photo") => {
+                if value.get("photo_file_id").is_some() {
+                    4usize
+                } else {
+                    16usize
+                }
+            }
+            Some("sticker") => 5usize,
+            Some("video") => {
+                if value.get("video_file_id").is_some() {
+                    6usize
+                } else {
+                    18usize
+                }
+            }
+            Some("voice") => {
+                if value.get("voice_file_id").is_some() {
+                    7usize
+                } else {
+                    19usize
+                }
+            }
+            Some("article") => 8usize,
+            Some("contact") => 10usize,
+            Some("game") => 11usize,
+            Some("location") => 14usize,
+            Some("venue") => 17usize,
+            Some(other) => {
+                return Err(serde::de::Error::custom(format!(
+                    "unknown `InlineQueryResult` variant tag `{other}` in field `type`"
+                )));
+            }
+            None => {
+                return Err(serde::de::Error::custom(
+                    "missing or non-string discriminator field `type` for `InlineQueryResult`",
+                ));
+            }
+        };
+        match target {
+            0 => serde_json::from_value::<InlineQueryResultCachedAudio>(value)
+                .map(|inner| InlineQueryResult::InlineQueryResultCachedAudio(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            1 => serde_json::from_value::<InlineQueryResultCachedDocument>(value)
+                .map(|inner| InlineQueryResult::InlineQueryResultCachedDocument(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            2 => serde_json::from_value::<InlineQueryResultCachedGif>(value)
+                .map(|inner| InlineQueryResult::InlineQueryResultCachedGif(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            3 => serde_json::from_value::<InlineQueryResultCachedMpeg4Gif>(value)
+                .map(|inner| InlineQueryResult::InlineQueryResultCachedMpeg4Gif(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            4 => serde_json::from_value::<InlineQueryResultCachedPhoto>(value)
+                .map(|inner| InlineQueryResult::InlineQueryResultCachedPhoto(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            5 => serde_json::from_value(value)
+                .map(InlineQueryResult::InlineQueryResultCachedSticker)
+                .map_err(serde::de::Error::custom),
+            6 => serde_json::from_value::<InlineQueryResultCachedVideo>(value)
+                .map(|inner| InlineQueryResult::InlineQueryResultCachedVideo(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            7 => serde_json::from_value::<InlineQueryResultCachedVoice>(value)
+                .map(|inner| InlineQueryResult::InlineQueryResultCachedVoice(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            8 => serde_json::from_value::<InlineQueryResultArticle>(value)
+                .map(|inner| InlineQueryResult::InlineQueryResultArticle(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            9 => serde_json::from_value::<InlineQueryResultAudio>(value)
+                .map(|inner| InlineQueryResult::InlineQueryResultAudio(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            10 => serde_json::from_value::<InlineQueryResultContact>(value)
+                .map(|inner| InlineQueryResult::InlineQueryResultContact(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            11 => serde_json::from_value(value)
+                .map(InlineQueryResult::InlineQueryResultGame)
+                .map_err(serde::de::Error::custom),
+            12 => serde_json::from_value::<InlineQueryResultDocument>(value)
+                .map(|inner| InlineQueryResult::InlineQueryResultDocument(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            13 => serde_json::from_value::<InlineQueryResultGif>(value)
+                .map(|inner| InlineQueryResult::InlineQueryResultGif(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            14 => serde_json::from_value::<InlineQueryResultLocation>(value)
+                .map(|inner| InlineQueryResult::InlineQueryResultLocation(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            15 => serde_json::from_value::<InlineQueryResultMpeg4Gif>(value)
+                .map(|inner| InlineQueryResult::InlineQueryResultMpeg4Gif(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            16 => serde_json::from_value::<InlineQueryResultPhoto>(value)
+                .map(|inner| InlineQueryResult::InlineQueryResultPhoto(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            17 => serde_json::from_value::<InlineQueryResultVenue>(value)
+                .map(|inner| InlineQueryResult::InlineQueryResultVenue(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            18 => serde_json::from_value::<InlineQueryResultVideo>(value)
+                .map(|inner| InlineQueryResult::InlineQueryResultVideo(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            19 => serde_json::from_value::<InlineQueryResultVoice>(value)
+                .map(|inner| InlineQueryResult::InlineQueryResultVoice(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            _ => unreachable!(),
+        }
+    }
 }
 
 /// Union of `InputMediaAnimation`, `InputMediaAudio`, `InputMediaDocument`, `InputMediaLivePhoto`, `InputMediaPhoto`, `InputMediaVideo` as documented under its own documentation page.
 ///
-/// Decoding relies on JSON-shape disjointness between members
-/// (`#[serde(untagged)]`); declaration order follows the official docs.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+/// Dispatches deserialization by the `type` discriminator field.
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum InputMedia {
-    InputMediaAnimation(InputMediaAnimation),
-    InputMediaAudio(InputMediaAudio),
-    InputMediaDocument(InputMediaDocument),
-    InputMediaLivePhoto(InputMediaLivePhoto),
-    InputMediaPhoto(InputMediaPhoto),
-    InputMediaVideo(InputMediaVideo),
+    InputMediaAnimation(Box<InputMediaAnimation>),
+    InputMediaAudio(Box<InputMediaAudio>),
+    InputMediaDocument(Box<InputMediaDocument>),
+    InputMediaLivePhoto(Box<InputMediaLivePhoto>),
+    InputMediaPhoto(Box<InputMediaPhoto>),
+    InputMediaVideo(Box<InputMediaVideo>),
 }
 
-/// Union of `InputTextMessageContent`, `InputRichMessageContent`, `InputLocationMessageContent`, `InputVenueMessageContent`, `InputContactMessageContent`, `InputInvoiceMessageContent` as documented under its own documentation page.
+impl<'de> serde::Deserialize<'de> for InputMedia {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let target = match value.get("type").and_then(serde_json::Value::as_str) {
+            Some("animation") => 0usize,
+            Some("audio") => 1usize,
+            Some("document") => 2usize,
+            Some("live_photo") => 3usize,
+            Some("photo") => 4usize,
+            Some("video") => 5usize,
+            Some(other) => {
+                return Err(serde::de::Error::custom(format!(
+                    "unknown `InputMedia` variant tag `{other}` in field `type`"
+                )));
+            }
+            None => {
+                return Err(serde::de::Error::custom(
+                    "missing or non-string discriminator field `type` for `InputMedia`",
+                ));
+            }
+        };
+        match target {
+            0 => serde_json::from_value::<InputMediaAnimation>(value)
+                .map(|inner| InputMedia::InputMediaAnimation(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            1 => serde_json::from_value::<InputMediaAudio>(value)
+                .map(|inner| InputMedia::InputMediaAudio(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            2 => serde_json::from_value::<InputMediaDocument>(value)
+                .map(|inner| InputMedia::InputMediaDocument(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            3 => serde_json::from_value::<InputMediaLivePhoto>(value)
+                .map(|inner| InputMedia::InputMediaLivePhoto(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            4 => serde_json::from_value::<InputMediaPhoto>(value)
+                .map(|inner| InputMedia::InputMediaPhoto(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            5 => serde_json::from_value::<InputMediaVideo>(value)
+                .map(|inner| InputMedia::InputMediaVideo(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            _ => unreachable!(),
+        }
+    }
+}
+
+/// Union of `InputTextMessageContent`, `InputRichMessageContent`, `InputVenueMessageContent`, `InputLocationMessageContent`, `InputContactMessageContent`, `InputInvoiceMessageContent` as documented under its own documentation page.
 ///
 /// Decoding relies on JSON-shape disjointness between members
-/// (`#[serde(untagged)]`); declaration order follows the official docs.
+/// (`#[serde(untagged)]`); more-specific required-field supersets precede subsets.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum InputMessageContent {
-    InputTextMessageContent(InputTextMessageContent),
-    InputRichMessageContent(InputRichMessageContent),
+    InputTextMessageContent(Box<InputTextMessageContent>),
+    InputRichMessageContent(Box<InputRichMessageContent>),
+    InputVenueMessageContent(Box<InputVenueMessageContent>),
     InputLocationMessageContent(InputLocationMessageContent),
-    InputVenueMessageContent(InputVenueMessageContent),
     InputContactMessageContent(InputContactMessageContent),
-    InputInvoiceMessageContent(InputInvoiceMessageContent),
+    InputInvoiceMessageContent(Box<InputInvoiceMessageContent>),
 }
 
 /// Union of `InputPaidMediaLivePhoto`, `InputPaidMediaPhoto`, `InputPaidMediaVideo` as documented under its own documentation page.
 ///
-/// Decoding relies on JSON-shape disjointness between members
-/// (`#[serde(untagged)]`); declaration order follows the official docs.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+/// Dispatches deserialization by the `type` discriminator field.
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum InputPaidMedia {
     InputPaidMediaLivePhoto(InputPaidMediaLivePhoto),
     InputPaidMediaPhoto(InputPaidMediaPhoto),
-    InputPaidMediaVideo(InputPaidMediaVideo),
+    InputPaidMediaVideo(Box<InputPaidMediaVideo>),
+}
+
+impl<'de> serde::Deserialize<'de> for InputPaidMedia {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let target = match value.get("type").and_then(serde_json::Value::as_str) {
+            Some("live_photo") => 0usize,
+            Some("photo") => 1usize,
+            Some("video") => 2usize,
+            Some(other) => {
+                return Err(serde::de::Error::custom(format!(
+                    "unknown `InputPaidMedia` variant tag `{other}` in field `type`"
+                )));
+            }
+            None => {
+                return Err(serde::de::Error::custom(
+                    "missing or non-string discriminator field `type` for `InputPaidMedia`",
+                ));
+            }
+        };
+        match target {
+            0 => serde_json::from_value(value)
+                .map(InputPaidMedia::InputPaidMediaLivePhoto)
+                .map_err(serde::de::Error::custom),
+            1 => serde_json::from_value(value)
+                .map(InputPaidMedia::InputPaidMediaPhoto)
+                .map_err(serde::de::Error::custom),
+            2 => serde_json::from_value::<InputPaidMediaVideo>(value)
+                .map(|inner| InputPaidMedia::InputPaidMediaVideo(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            _ => unreachable!(),
+        }
+    }
 }
 
 /// Union of `InputMediaAnimation`, `InputMediaAudio`, `InputMediaDocument`, `InputMediaLivePhoto`, `InputMediaLocation`, `InputMediaPhoto`, `InputMediaVenue`, `InputMediaVideo` as documented under its own documentation page.
 ///
-/// Decoding relies on JSON-shape disjointness between members
-/// (`#[serde(untagged)]`); declaration order follows the official docs.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+/// Dispatches deserialization by the `type` discriminator field.
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum InputPollMedia {
-    InputMediaAnimation(InputMediaAnimation),
-    InputMediaAudio(InputMediaAudio),
-    InputMediaDocument(InputMediaDocument),
-    InputMediaLivePhoto(InputMediaLivePhoto),
+    InputMediaAnimation(Box<InputMediaAnimation>),
+    InputMediaAudio(Box<InputMediaAudio>),
+    InputMediaDocument(Box<InputMediaDocument>),
+    InputMediaLivePhoto(Box<InputMediaLivePhoto>),
     InputMediaLocation(InputMediaLocation),
-    InputMediaPhoto(InputMediaPhoto),
-    InputMediaVenue(InputMediaVenue),
-    InputMediaVideo(InputMediaVideo),
+    InputMediaPhoto(Box<InputMediaPhoto>),
+    InputMediaVenue(Box<InputMediaVenue>),
+    InputMediaVideo(Box<InputMediaVideo>),
+}
+
+impl<'de> serde::Deserialize<'de> for InputPollMedia {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let target = match value.get("type").and_then(serde_json::Value::as_str) {
+            Some("animation") => 0usize,
+            Some("audio") => 1usize,
+            Some("document") => 2usize,
+            Some("live_photo") => 3usize,
+            Some("location") => 4usize,
+            Some("photo") => 5usize,
+            Some("venue") => 6usize,
+            Some("video") => 7usize,
+            Some(other) => {
+                return Err(serde::de::Error::custom(format!(
+                    "unknown `InputPollMedia` variant tag `{other}` in field `type`"
+                )));
+            }
+            None => {
+                return Err(serde::de::Error::custom(
+                    "missing or non-string discriminator field `type` for `InputPollMedia`",
+                ));
+            }
+        };
+        match target {
+            0 => serde_json::from_value::<InputMediaAnimation>(value)
+                .map(|inner| InputPollMedia::InputMediaAnimation(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            1 => serde_json::from_value::<InputMediaAudio>(value)
+                .map(|inner| InputPollMedia::InputMediaAudio(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            2 => serde_json::from_value::<InputMediaDocument>(value)
+                .map(|inner| InputPollMedia::InputMediaDocument(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            3 => serde_json::from_value::<InputMediaLivePhoto>(value)
+                .map(|inner| InputPollMedia::InputMediaLivePhoto(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            4 => serde_json::from_value(value)
+                .map(InputPollMedia::InputMediaLocation)
+                .map_err(serde::de::Error::custom),
+            5 => serde_json::from_value::<InputMediaPhoto>(value)
+                .map(|inner| InputPollMedia::InputMediaPhoto(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            6 => serde_json::from_value::<InputMediaVenue>(value)
+                .map(|inner| InputPollMedia::InputMediaVenue(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            7 => serde_json::from_value::<InputMediaVideo>(value)
+                .map(|inner| InputPollMedia::InputMediaVideo(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            _ => unreachable!(),
+        }
+    }
 }
 
 /// Union of `InputMediaAnimation`, `InputMediaLink`, `InputMediaLivePhoto`, `InputMediaLocation`, `InputMediaPhoto`, `InputMediaSticker`, `InputMediaVenue`, `InputMediaVideo` as documented under its own documentation page.
 ///
-/// Decoding relies on JSON-shape disjointness between members
-/// (`#[serde(untagged)]`); declaration order follows the official docs.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+/// Dispatches deserialization by the `type` discriminator field.
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum InputPollOptionMedia {
-    InputMediaAnimation(InputMediaAnimation),
+    InputMediaAnimation(Box<InputMediaAnimation>),
     InputMediaLink(InputMediaLink),
-    InputMediaLivePhoto(InputMediaLivePhoto),
+    InputMediaLivePhoto(Box<InputMediaLivePhoto>),
     InputMediaLocation(InputMediaLocation),
-    InputMediaPhoto(InputMediaPhoto),
+    InputMediaPhoto(Box<InputMediaPhoto>),
     InputMediaSticker(InputMediaSticker),
-    InputMediaVenue(InputMediaVenue),
-    InputMediaVideo(InputMediaVideo),
+    InputMediaVenue(Box<InputMediaVenue>),
+    InputMediaVideo(Box<InputMediaVideo>),
+}
+
+impl<'de> serde::Deserialize<'de> for InputPollOptionMedia {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let target = match value.get("type").and_then(serde_json::Value::as_str) {
+            Some("animation") => 0usize,
+            Some("link") => 1usize,
+            Some("live_photo") => 2usize,
+            Some("location") => 3usize,
+            Some("photo") => 4usize,
+            Some("sticker") => 5usize,
+            Some("venue") => 6usize,
+            Some("video") => 7usize,
+            Some(other) => {
+                return Err(serde::de::Error::custom(format!(
+                    "unknown `InputPollOptionMedia` variant tag `{other}` in field `type`"
+                )));
+            }
+            None => {
+                return Err(serde::de::Error::custom(
+                    "missing or non-string discriminator field `type` for `InputPollOptionMedia`",
+                ));
+            }
+        };
+        match target {
+            0 => serde_json::from_value::<InputMediaAnimation>(value)
+                .map(|inner| InputPollOptionMedia::InputMediaAnimation(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            1 => serde_json::from_value(value)
+                .map(InputPollOptionMedia::InputMediaLink)
+                .map_err(serde::de::Error::custom),
+            2 => serde_json::from_value::<InputMediaLivePhoto>(value)
+                .map(|inner| InputPollOptionMedia::InputMediaLivePhoto(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            3 => serde_json::from_value(value)
+                .map(InputPollOptionMedia::InputMediaLocation)
+                .map_err(serde::de::Error::custom),
+            4 => serde_json::from_value::<InputMediaPhoto>(value)
+                .map(|inner| InputPollOptionMedia::InputMediaPhoto(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            5 => serde_json::from_value(value)
+                .map(InputPollOptionMedia::InputMediaSticker)
+                .map_err(serde::de::Error::custom),
+            6 => serde_json::from_value::<InputMediaVenue>(value)
+                .map(|inner| InputPollOptionMedia::InputMediaVenue(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            7 => serde_json::from_value::<InputMediaVideo>(value)
+                .map(|inner| InputPollOptionMedia::InputMediaVideo(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            _ => unreachable!(),
+        }
+    }
 }
 
 /// Union of `InputProfilePhotoStatic`, `InputProfilePhotoAnimated` as documented under its own documentation page.
 ///
-/// Decoding relies on JSON-shape disjointness between members
-/// (`#[serde(untagged)]`); declaration order follows the official docs.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+/// Dispatches deserialization by the `type` discriminator field.
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum InputProfilePhoto {
     InputProfilePhotoStatic(InputProfilePhotoStatic),
     InputProfilePhotoAnimated(InputProfilePhotoAnimated),
 }
 
+impl<'de> serde::Deserialize<'de> for InputProfilePhoto {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let target = match value.get("type").and_then(serde_json::Value::as_str) {
+            Some("static") => 0usize,
+            Some("animated") => 1usize,
+            Some(other) => {
+                return Err(serde::de::Error::custom(format!(
+                    "unknown `InputProfilePhoto` variant tag `{other}` in field `type`"
+                )));
+            }
+            None => {
+                return Err(serde::de::Error::custom(
+                    "missing or non-string discriminator field `type` for `InputProfilePhoto`",
+                ));
+            }
+        };
+        match target {
+            0 => serde_json::from_value(value)
+                .map(InputProfilePhoto::InputProfilePhotoStatic)
+                .map_err(serde::de::Error::custom),
+            1 => serde_json::from_value(value)
+                .map(InputProfilePhoto::InputProfilePhotoAnimated)
+                .map_err(serde::de::Error::custom),
+            _ => unreachable!(),
+        }
+    }
+}
+
 /// Union of `InputRichBlockParagraph`, `InputRichBlockSectionHeading`, `InputRichBlockPreformatted`, `InputRichBlockFooter`, `InputRichBlockDivider`, `InputRichBlockMathematicalExpression`, `InputRichBlockAnchor`, `InputRichBlockList`, `InputRichBlockBlockQuotation`, `InputRichBlockExpandableBlockQuotation`, `InputRichBlockPullQuotation`, `InputRichBlockCollage`, `InputRichBlockSlideshow`, `InputRichBlockTable`, `InputRichBlockDetails`, `InputRichBlockMap`, `InputRichBlockButtons`, `InputRichBlockAnimation`, `InputRichBlockAudio`, `InputRichBlockDocument`, `InputRichBlockPhoto`, `InputRichBlockVideo`, `InputRichBlockVoiceNote`, `InputRichBlockThinking` as documented under its own documentation page.
 ///
-/// Decoding relies on JSON-shape disjointness between members
-/// (`#[serde(untagged)]`); declaration order follows the official docs.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+/// Dispatches deserialization by the `type` discriminator field.
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum InputRichBlock {
     InputRichBlockParagraph(InputRichBlockParagraph),
@@ -225,44 +758,202 @@ pub enum InputRichBlock {
     InputRichBlockSlideshow(InputRichBlockSlideshow),
     InputRichBlockTable(InputRichBlockTable),
     InputRichBlockDetails(InputRichBlockDetails),
-    InputRichBlockMap(InputRichBlockMap),
+    InputRichBlockMap(Box<InputRichBlockMap>),
     InputRichBlockButtons(InputRichBlockButtons),
-    InputRichBlockAnimation(InputRichBlockAnimation),
-    InputRichBlockAudio(InputRichBlockAudio),
-    InputRichBlockDocument(InputRichBlockDocument),
-    InputRichBlockPhoto(InputRichBlockPhoto),
-    InputRichBlockVideo(InputRichBlockVideo),
-    InputRichBlockVoiceNote(InputRichBlockVoiceNote),
+    InputRichBlockAnimation(Box<InputRichBlockAnimation>),
+    InputRichBlockAudio(Box<InputRichBlockAudio>),
+    InputRichBlockDocument(Box<InputRichBlockDocument>),
+    InputRichBlockPhoto(Box<InputRichBlockPhoto>),
+    InputRichBlockVideo(Box<InputRichBlockVideo>),
+    InputRichBlockVoiceNote(Box<InputRichBlockVoiceNote>),
     InputRichBlockThinking(InputRichBlockThinking),
+}
+
+impl<'de> serde::Deserialize<'de> for InputRichBlock {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let target = match value.get("type").and_then(serde_json::Value::as_str) {
+            Some("paragraph") => 0usize,
+            Some("heading") => 1usize,
+            Some("pre") => 2usize,
+            Some("footer") => 3usize,
+            Some("divider") => 4usize,
+            Some("mathematical_expression") => 5usize,
+            Some("anchor") => 6usize,
+            Some("list") => 7usize,
+            Some("blockquote") => 8usize,
+            Some("expandable_blockquote") => 9usize,
+            Some("pullquote") => 10usize,
+            Some("collage") => 11usize,
+            Some("slideshow") => 12usize,
+            Some("table") => 13usize,
+            Some("details") => 14usize,
+            Some("map") => 15usize,
+            Some("buttons") => 16usize,
+            Some("animation") => 17usize,
+            Some("audio") => 18usize,
+            Some("document") => 19usize,
+            Some("photo") => 20usize,
+            Some("video") => 21usize,
+            Some("voice_note") => 22usize,
+            Some("thinking") => 23usize,
+            Some(other) => {
+                return Err(serde::de::Error::custom(format!(
+                    "unknown `InputRichBlock` variant tag `{other}` in field `type`"
+                )));
+            }
+            None => {
+                return Err(serde::de::Error::custom(
+                    "missing or non-string discriminator field `type` for `InputRichBlock`",
+                ));
+            }
+        };
+        match target {
+            0 => serde_json::from_value(value)
+                .map(InputRichBlock::InputRichBlockParagraph)
+                .map_err(serde::de::Error::custom),
+            1 => serde_json::from_value(value)
+                .map(InputRichBlock::InputRichBlockSectionHeading)
+                .map_err(serde::de::Error::custom),
+            2 => serde_json::from_value(value)
+                .map(InputRichBlock::InputRichBlockPreformatted)
+                .map_err(serde::de::Error::custom),
+            3 => serde_json::from_value(value)
+                .map(InputRichBlock::InputRichBlockFooter)
+                .map_err(serde::de::Error::custom),
+            4 => serde_json::from_value(value)
+                .map(InputRichBlock::InputRichBlockDivider)
+                .map_err(serde::de::Error::custom),
+            5 => serde_json::from_value(value)
+                .map(InputRichBlock::InputRichBlockMathematicalExpression)
+                .map_err(serde::de::Error::custom),
+            6 => serde_json::from_value(value)
+                .map(InputRichBlock::InputRichBlockAnchor)
+                .map_err(serde::de::Error::custom),
+            7 => serde_json::from_value(value)
+                .map(InputRichBlock::InputRichBlockList)
+                .map_err(serde::de::Error::custom),
+            8 => serde_json::from_value(value)
+                .map(InputRichBlock::InputRichBlockBlockQuotation)
+                .map_err(serde::de::Error::custom),
+            9 => serde_json::from_value(value)
+                .map(InputRichBlock::InputRichBlockExpandableBlockQuotation)
+                .map_err(serde::de::Error::custom),
+            10 => serde_json::from_value(value)
+                .map(InputRichBlock::InputRichBlockPullQuotation)
+                .map_err(serde::de::Error::custom),
+            11 => serde_json::from_value(value)
+                .map(InputRichBlock::InputRichBlockCollage)
+                .map_err(serde::de::Error::custom),
+            12 => serde_json::from_value(value)
+                .map(InputRichBlock::InputRichBlockSlideshow)
+                .map_err(serde::de::Error::custom),
+            13 => serde_json::from_value(value)
+                .map(InputRichBlock::InputRichBlockTable)
+                .map_err(serde::de::Error::custom),
+            14 => serde_json::from_value(value)
+                .map(InputRichBlock::InputRichBlockDetails)
+                .map_err(serde::de::Error::custom),
+            15 => serde_json::from_value::<InputRichBlockMap>(value)
+                .map(|inner| InputRichBlock::InputRichBlockMap(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            16 => serde_json::from_value(value)
+                .map(InputRichBlock::InputRichBlockButtons)
+                .map_err(serde::de::Error::custom),
+            17 => serde_json::from_value::<InputRichBlockAnimation>(value)
+                .map(|inner| InputRichBlock::InputRichBlockAnimation(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            18 => serde_json::from_value::<InputRichBlockAudio>(value)
+                .map(|inner| InputRichBlock::InputRichBlockAudio(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            19 => serde_json::from_value::<InputRichBlockDocument>(value)
+                .map(|inner| InputRichBlock::InputRichBlockDocument(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            20 => serde_json::from_value::<InputRichBlockPhoto>(value)
+                .map(|inner| InputRichBlock::InputRichBlockPhoto(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            21 => serde_json::from_value::<InputRichBlockVideo>(value)
+                .map(|inner| InputRichBlock::InputRichBlockVideo(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            22 => serde_json::from_value::<InputRichBlockVoiceNote>(value)
+                .map(|inner| InputRichBlock::InputRichBlockVoiceNote(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            23 => serde_json::from_value(value)
+                .map(InputRichBlock::InputRichBlockThinking)
+                .map_err(serde::de::Error::custom),
+            _ => unreachable!(),
+        }
+    }
 }
 
 /// Union of `InputStoryContentPhoto`, `InputStoryContentVideo` as documented under its own documentation page.
 ///
-/// Decoding relies on JSON-shape disjointness between members
-/// (`#[serde(untagged)]`); declaration order follows the official docs.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+/// Dispatches deserialization by the `type` discriminator field.
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum InputStoryContent {
     InputStoryContentPhoto(InputStoryContentPhoto),
     InputStoryContentVideo(InputStoryContentVideo),
 }
 
+impl<'de> serde::Deserialize<'de> for InputStoryContent {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let target = match value.get("type").and_then(serde_json::Value::as_str) {
+            Some("photo") => 0usize,
+            Some("video") => 1usize,
+            Some(other) => {
+                return Err(serde::de::Error::custom(format!(
+                    "unknown `InputStoryContent` variant tag `{other}` in field `type`"
+                )));
+            }
+            None => {
+                return Err(serde::de::Error::custom(
+                    "missing or non-string discriminator field `type` for `InputStoryContent`",
+                ));
+            }
+        };
+        match target {
+            0 => serde_json::from_value(value)
+                .map(InputStoryContent::InputStoryContentPhoto)
+                .map_err(serde::de::Error::custom),
+            1 => serde_json::from_value(value)
+                .map(InputStoryContent::InputStoryContentVideo)
+                .map_err(serde::de::Error::custom),
+            _ => unreachable!(),
+        }
+    }
+}
+
 /// Union of `Message`, `InaccessibleMessage` as documented under its own documentation page.
 ///
-/// Decoding relies on JSON-shape disjointness between members
-/// (`#[serde(untagged)]`); declaration order follows the official docs.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+/// Dispatches deserialization by the `date` discriminator value.
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum MaybeInaccessibleMessage {
-    Message(Message),
-    InaccessibleMessage(InaccessibleMessage),
+    Message(Box<Message>),
+    InaccessibleMessage(Box<InaccessibleMessage>),
+}
+
+impl<'de> serde::Deserialize<'de> for MaybeInaccessibleMessage {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let disc = value.get("date").and_then(serde_json::Value::as_i64);
+        if disc == Some(0) {
+            return serde_json::from_value::<InaccessibleMessage>(value)
+                .map(|inner| MaybeInaccessibleMessage::InaccessibleMessage(Box::new(inner)))
+                .map_err(serde::de::Error::custom);
+        }
+        serde_json::from_value::<Message>(value)
+            .map(|inner| MaybeInaccessibleMessage::Message(Box::new(inner)))
+            .map_err(serde::de::Error::custom)
+    }
 }
 
 /// Union of `MenuButtonCommands`, `MenuButtonWebApp`, `MenuButtonDefault` as documented under its own documentation page.
 ///
-/// Decoding relies on JSON-shape disjointness between members
-/// (`#[serde(untagged)]`); declaration order follows the official docs.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+/// Dispatches deserialization by the `type` discriminator field.
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum MenuButton {
     MenuButtonCommands(MenuButtonCommands),
@@ -270,48 +961,180 @@ pub enum MenuButton {
     MenuButtonDefault(MenuButtonDefault),
 }
 
+impl<'de> serde::Deserialize<'de> for MenuButton {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let target = match value.get("type").and_then(serde_json::Value::as_str) {
+            Some("commands") => 0usize,
+            Some("web_app") => 1usize,
+            Some("default") => 2usize,
+            Some(other) => {
+                return Err(serde::de::Error::custom(format!(
+                    "unknown `MenuButton` variant tag `{other}` in field `type`"
+                )));
+            }
+            None => {
+                return Err(serde::de::Error::custom(
+                    "missing or non-string discriminator field `type` for `MenuButton`",
+                ));
+            }
+        };
+        match target {
+            0 => serde_json::from_value(value)
+                .map(MenuButton::MenuButtonCommands)
+                .map_err(serde::de::Error::custom),
+            1 => serde_json::from_value(value)
+                .map(MenuButton::MenuButtonWebApp)
+                .map_err(serde::de::Error::custom),
+            2 => serde_json::from_value(value)
+                .map(MenuButton::MenuButtonDefault)
+                .map_err(serde::de::Error::custom),
+            _ => unreachable!(),
+        }
+    }
+}
+
 /// Union of `MessageOriginUser`, `MessageOriginHiddenUser`, `MessageOriginChat`, `MessageOriginChannel` as documented under its own documentation page.
 ///
-/// Decoding relies on JSON-shape disjointness between members
-/// (`#[serde(untagged)]`); declaration order follows the official docs.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+/// Dispatches deserialization by the `type` discriminator field.
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum MessageOrigin {
-    MessageOriginUser(MessageOriginUser),
+    MessageOriginUser(Box<MessageOriginUser>),
     MessageOriginHiddenUser(MessageOriginHiddenUser),
-    MessageOriginChat(MessageOriginChat),
-    MessageOriginChannel(MessageOriginChannel),
+    MessageOriginChat(Box<MessageOriginChat>),
+    MessageOriginChannel(Box<MessageOriginChannel>),
+}
+
+impl<'de> serde::Deserialize<'de> for MessageOrigin {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let target = match value.get("type").and_then(serde_json::Value::as_str) {
+            Some("user") => 0usize,
+            Some("hidden_user") => 1usize,
+            Some("chat") => 2usize,
+            Some("channel") => 3usize,
+            Some(other) => {
+                return Err(serde::de::Error::custom(format!(
+                    "unknown `MessageOrigin` variant tag `{other}` in field `type`"
+                )));
+            }
+            None => {
+                return Err(serde::de::Error::custom(
+                    "missing or non-string discriminator field `type` for `MessageOrigin`",
+                ));
+            }
+        };
+        match target {
+            0 => serde_json::from_value::<MessageOriginUser>(value)
+                .map(|inner| MessageOrigin::MessageOriginUser(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            1 => serde_json::from_value(value)
+                .map(MessageOrigin::MessageOriginHiddenUser)
+                .map_err(serde::de::Error::custom),
+            2 => serde_json::from_value::<MessageOriginChat>(value)
+                .map(|inner| MessageOrigin::MessageOriginChat(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            3 => serde_json::from_value::<MessageOriginChannel>(value)
+                .map(|inner| MessageOrigin::MessageOriginChannel(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            _ => unreachable!(),
+        }
+    }
 }
 
 /// Union of `OwnedGiftRegular`, `OwnedGiftUnique` as documented under its own documentation page.
 ///
-/// Decoding relies on JSON-shape disjointness between members
-/// (`#[serde(untagged)]`); declaration order follows the official docs.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+/// Dispatches deserialization by the `type` discriminator field.
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum OwnedGift {
-    OwnedGiftRegular(OwnedGiftRegular),
-    OwnedGiftUnique(OwnedGiftUnique),
+    OwnedGiftRegular(Box<OwnedGiftRegular>),
+    OwnedGiftUnique(Box<OwnedGiftUnique>),
+}
+
+impl<'de> serde::Deserialize<'de> for OwnedGift {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let target = match value.get("type").and_then(serde_json::Value::as_str) {
+            Some("regular") => 0usize,
+            Some("unique") => 1usize,
+            Some(other) => {
+                return Err(serde::de::Error::custom(format!(
+                    "unknown `OwnedGift` variant tag `{other}` in field `type`"
+                )));
+            }
+            None => {
+                return Err(serde::de::Error::custom(
+                    "missing or non-string discriminator field `type` for `OwnedGift`",
+                ));
+            }
+        };
+        match target {
+            0 => serde_json::from_value::<OwnedGiftRegular>(value)
+                .map(|inner| OwnedGift::OwnedGiftRegular(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            1 => serde_json::from_value::<OwnedGiftUnique>(value)
+                .map(|inner| OwnedGift::OwnedGiftUnique(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            _ => unreachable!(),
+        }
+    }
 }
 
 /// Union of `PaidMediaLivePhoto`, `PaidMediaPhoto`, `PaidMediaPreview`, `PaidMediaVideo` as documented under its own documentation page.
 ///
-/// Decoding relies on JSON-shape disjointness between members
-/// (`#[serde(untagged)]`); declaration order follows the official docs.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+/// Dispatches deserialization by the `type` discriminator field.
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum PaidMedia {
-    PaidMediaLivePhoto(PaidMediaLivePhoto),
+    PaidMediaLivePhoto(Box<PaidMediaLivePhoto>),
     PaidMediaPhoto(PaidMediaPhoto),
     PaidMediaPreview(PaidMediaPreview),
-    PaidMediaVideo(PaidMediaVideo),
+    PaidMediaVideo(Box<PaidMediaVideo>),
+}
+
+impl<'de> serde::Deserialize<'de> for PaidMedia {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let target = match value.get("type").and_then(serde_json::Value::as_str) {
+            Some("live_photo") => 0usize,
+            Some("photo") => 1usize,
+            Some("preview") => 2usize,
+            Some("video") => 3usize,
+            Some(other) => {
+                return Err(serde::de::Error::custom(format!(
+                    "unknown `PaidMedia` variant tag `{other}` in field `type`"
+                )));
+            }
+            None => {
+                return Err(serde::de::Error::custom(
+                    "missing or non-string discriminator field `type` for `PaidMedia`",
+                ));
+            }
+        };
+        match target {
+            0 => serde_json::from_value::<PaidMediaLivePhoto>(value)
+                .map(|inner| PaidMedia::PaidMediaLivePhoto(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            1 => serde_json::from_value(value)
+                .map(PaidMedia::PaidMediaPhoto)
+                .map_err(serde::de::Error::custom),
+            2 => serde_json::from_value(value)
+                .map(PaidMedia::PaidMediaPreview)
+                .map_err(serde::de::Error::custom),
+            3 => serde_json::from_value::<PaidMediaVideo>(value)
+                .map(|inner| PaidMedia::PaidMediaVideo(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            _ => unreachable!(),
+        }
+    }
 }
 
 /// Union of `PassportElementErrorDataField`, `PassportElementErrorFrontSide`, `PassportElementErrorReverseSide`, `PassportElementErrorSelfie`, `PassportElementErrorFile`, `PassportElementErrorFiles`, `PassportElementErrorTranslationFile`, `PassportElementErrorTranslationFiles`, `PassportElementErrorUnspecified` as documented under its own documentation page.
 ///
-/// Decoding relies on JSON-shape disjointness between members
-/// (`#[serde(untagged)]`); declaration order follows the official docs.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+/// Dispatches deserialization by the `source` discriminator field.
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum PassportElementError {
     PassportElementErrorDataField(PassportElementErrorDataField),
@@ -325,11 +1148,67 @@ pub enum PassportElementError {
     PassportElementErrorUnspecified(PassportElementErrorUnspecified),
 }
 
+impl<'de> serde::Deserialize<'de> for PassportElementError {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let target = match value.get("source").and_then(serde_json::Value::as_str) {
+            Some("data") => 0usize,
+            Some("front_side") => 1usize,
+            Some("reverse_side") => 2usize,
+            Some("selfie") => 3usize,
+            Some("file") => 4usize,
+            Some("files") => 5usize,
+            Some("translation_file") => 6usize,
+            Some("translation_files") => 7usize,
+            Some("unspecified") => 8usize,
+            Some(other) => {
+                return Err(serde::de::Error::custom(format!(
+                    "unknown `PassportElementError` variant tag `{other}` in field `source`"
+                )));
+            }
+            None => {
+                return Err(serde::de::Error::custom(
+                    "missing or non-string discriminator field `source` for `PassportElementError`",
+                ));
+            }
+        };
+        match target {
+            0 => serde_json::from_value(value)
+                .map(PassportElementError::PassportElementErrorDataField)
+                .map_err(serde::de::Error::custom),
+            1 => serde_json::from_value(value)
+                .map(PassportElementError::PassportElementErrorFrontSide)
+                .map_err(serde::de::Error::custom),
+            2 => serde_json::from_value(value)
+                .map(PassportElementError::PassportElementErrorReverseSide)
+                .map_err(serde::de::Error::custom),
+            3 => serde_json::from_value(value)
+                .map(PassportElementError::PassportElementErrorSelfie)
+                .map_err(serde::de::Error::custom),
+            4 => serde_json::from_value(value)
+                .map(PassportElementError::PassportElementErrorFile)
+                .map_err(serde::de::Error::custom),
+            5 => serde_json::from_value(value)
+                .map(PassportElementError::PassportElementErrorFiles)
+                .map_err(serde::de::Error::custom),
+            6 => serde_json::from_value(value)
+                .map(PassportElementError::PassportElementErrorTranslationFile)
+                .map_err(serde::de::Error::custom),
+            7 => serde_json::from_value(value)
+                .map(PassportElementError::PassportElementErrorTranslationFiles)
+                .map_err(serde::de::Error::custom),
+            8 => serde_json::from_value(value)
+                .map(PassportElementError::PassportElementErrorUnspecified)
+                .map_err(serde::de::Error::custom),
+            _ => unreachable!(),
+        }
+    }
+}
+
 /// Union of `ReactionTypeEmoji`, `ReactionTypeCustomEmoji`, `ReactionTypePaid` as documented under its own documentation page.
 ///
-/// Decoding relies on JSON-shape disjointness between members
-/// (`#[serde(untagged)]`); declaration order follows the official docs.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+/// Dispatches deserialization by the `type` discriminator field.
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum ReactionType {
     ReactionTypeEmoji(ReactionTypeEmoji),
@@ -337,11 +1216,43 @@ pub enum ReactionType {
     ReactionTypePaid(ReactionTypePaid),
 }
 
+impl<'de> serde::Deserialize<'de> for ReactionType {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let target = match value.get("type").and_then(serde_json::Value::as_str) {
+            Some("emoji") => 0usize,
+            Some("custom_emoji") => 1usize,
+            Some("paid") => 2usize,
+            Some(other) => {
+                return Err(serde::de::Error::custom(format!(
+                    "unknown `ReactionType` variant tag `{other}` in field `type`"
+                )));
+            }
+            None => {
+                return Err(serde::de::Error::custom(
+                    "missing or non-string discriminator field `type` for `ReactionType`",
+                ));
+            }
+        };
+        match target {
+            0 => serde_json::from_value(value)
+                .map(ReactionType::ReactionTypeEmoji)
+                .map_err(serde::de::Error::custom),
+            1 => serde_json::from_value(value)
+                .map(ReactionType::ReactionTypeCustomEmoji)
+                .map_err(serde::de::Error::custom),
+            2 => serde_json::from_value(value)
+                .map(ReactionType::ReactionTypePaid)
+                .map_err(serde::de::Error::custom),
+            _ => unreachable!(),
+        }
+    }
+}
+
 /// Union of `RevenueWithdrawalStatePending`, `RevenueWithdrawalStateSucceeded`, `RevenueWithdrawalStateFailed` as documented under its own documentation page.
 ///
-/// Decoding relies on JSON-shape disjointness between members
-/// (`#[serde(untagged)]`); declaration order follows the official docs.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+/// Dispatches deserialization by the `type` discriminator field.
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum RevenueWithdrawalState {
     RevenueWithdrawalStatePending(RevenueWithdrawalStatePending),
@@ -349,11 +1260,43 @@ pub enum RevenueWithdrawalState {
     RevenueWithdrawalStateFailed(RevenueWithdrawalStateFailed),
 }
 
+impl<'de> serde::Deserialize<'de> for RevenueWithdrawalState {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let target = match value.get("type").and_then(serde_json::Value::as_str) {
+            Some("pending") => 0usize,
+            Some("succeeded") => 1usize,
+            Some("failed") => 2usize,
+            Some(other) => {
+                return Err(serde::de::Error::custom(format!(
+                    "unknown `RevenueWithdrawalState` variant tag `{other}` in field `type`"
+                )));
+            }
+            None => {
+                return Err(serde::de::Error::custom(
+                    "missing or non-string discriminator field `type` for `RevenueWithdrawalState`",
+                ));
+            }
+        };
+        match target {
+            0 => serde_json::from_value(value)
+                .map(RevenueWithdrawalState::RevenueWithdrawalStatePending)
+                .map_err(serde::de::Error::custom),
+            1 => serde_json::from_value(value)
+                .map(RevenueWithdrawalState::RevenueWithdrawalStateSucceeded)
+                .map_err(serde::de::Error::custom),
+            2 => serde_json::from_value(value)
+                .map(RevenueWithdrawalState::RevenueWithdrawalStateFailed)
+                .map_err(serde::de::Error::custom),
+            _ => unreachable!(),
+        }
+    }
+}
+
 /// Union of `RichBlockParagraph`, `RichBlockSectionHeading`, `RichBlockPreformatted`, `RichBlockFooter`, `RichBlockDivider`, `RichBlockMathematicalExpression`, `RichBlockAnchor`, `RichBlockList`, `RichBlockBlockQuotation`, `RichBlockExpandableBlockQuotation`, `RichBlockPullQuotation`, `RichBlockCollage`, `RichBlockSlideshow`, `RichBlockTable`, `RichBlockDetails`, `RichBlockMap`, `RichBlockButtons`, `RichBlockAnimation`, `RichBlockAudio`, `RichBlockDocument`, `RichBlockPhoto`, `RichBlockVideo`, `RichBlockVoiceNote`, `RichBlockThinking` as documented under its own documentation page.
 ///
-/// Decoding relies on JSON-shape disjointness between members
-/// (`#[serde(untagged)]`); declaration order follows the official docs.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+/// Dispatches deserialization by the `type` discriminator field.
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum RichBlock {
     RichBlockParagraph(RichBlockParagraph),
@@ -371,22 +1314,138 @@ pub enum RichBlock {
     RichBlockSlideshow(RichBlockSlideshow),
     RichBlockTable(RichBlockTable),
     RichBlockDetails(RichBlockDetails),
-    RichBlockMap(RichBlockMap),
+    RichBlockMap(Box<RichBlockMap>),
     RichBlockButtons(RichBlockButtons),
-    RichBlockAnimation(RichBlockAnimation),
-    RichBlockAudio(RichBlockAudio),
-    RichBlockDocument(RichBlockDocument),
+    RichBlockAnimation(Box<RichBlockAnimation>),
+    RichBlockAudio(Box<RichBlockAudio>),
+    RichBlockDocument(Box<RichBlockDocument>),
     RichBlockPhoto(RichBlockPhoto),
-    RichBlockVideo(RichBlockVideo),
-    RichBlockVoiceNote(RichBlockVoiceNote),
+    RichBlockVideo(Box<RichBlockVideo>),
+    RichBlockVoiceNote(Box<RichBlockVoiceNote>),
     RichBlockThinking(RichBlockThinking),
+}
+
+impl<'de> serde::Deserialize<'de> for RichBlock {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let target = match value.get("type").and_then(serde_json::Value::as_str) {
+            Some("paragraph") => 0usize,
+            Some("heading") => 1usize,
+            Some("pre") => 2usize,
+            Some("footer") => 3usize,
+            Some("divider") => 4usize,
+            Some("mathematical_expression") => 5usize,
+            Some("anchor") => 6usize,
+            Some("list") => 7usize,
+            Some("blockquote") => 8usize,
+            Some("expandable_blockquote") => 9usize,
+            Some("pullquote") => 10usize,
+            Some("collage") => 11usize,
+            Some("slideshow") => 12usize,
+            Some("table") => 13usize,
+            Some("details") => 14usize,
+            Some("map") => 15usize,
+            Some("buttons") => 16usize,
+            Some("animation") => 17usize,
+            Some("audio") => 18usize,
+            Some("document") => 19usize,
+            Some("photo") => 20usize,
+            Some("video") => 21usize,
+            Some("voice_note") => 22usize,
+            Some("thinking") => 23usize,
+            Some(other) => {
+                return Err(serde::de::Error::custom(format!(
+                    "unknown `RichBlock` variant tag `{other}` in field `type`"
+                )));
+            }
+            None => {
+                return Err(serde::de::Error::custom(
+                    "missing or non-string discriminator field `type` for `RichBlock`",
+                ));
+            }
+        };
+        match target {
+            0 => serde_json::from_value(value)
+                .map(RichBlock::RichBlockParagraph)
+                .map_err(serde::de::Error::custom),
+            1 => serde_json::from_value(value)
+                .map(RichBlock::RichBlockSectionHeading)
+                .map_err(serde::de::Error::custom),
+            2 => serde_json::from_value(value)
+                .map(RichBlock::RichBlockPreformatted)
+                .map_err(serde::de::Error::custom),
+            3 => serde_json::from_value(value)
+                .map(RichBlock::RichBlockFooter)
+                .map_err(serde::de::Error::custom),
+            4 => serde_json::from_value(value)
+                .map(RichBlock::RichBlockDivider)
+                .map_err(serde::de::Error::custom),
+            5 => serde_json::from_value(value)
+                .map(RichBlock::RichBlockMathematicalExpression)
+                .map_err(serde::de::Error::custom),
+            6 => serde_json::from_value(value)
+                .map(RichBlock::RichBlockAnchor)
+                .map_err(serde::de::Error::custom),
+            7 => serde_json::from_value(value)
+                .map(RichBlock::RichBlockList)
+                .map_err(serde::de::Error::custom),
+            8 => serde_json::from_value(value)
+                .map(RichBlock::RichBlockBlockQuotation)
+                .map_err(serde::de::Error::custom),
+            9 => serde_json::from_value(value)
+                .map(RichBlock::RichBlockExpandableBlockQuotation)
+                .map_err(serde::de::Error::custom),
+            10 => serde_json::from_value(value)
+                .map(RichBlock::RichBlockPullQuotation)
+                .map_err(serde::de::Error::custom),
+            11 => serde_json::from_value(value)
+                .map(RichBlock::RichBlockCollage)
+                .map_err(serde::de::Error::custom),
+            12 => serde_json::from_value(value)
+                .map(RichBlock::RichBlockSlideshow)
+                .map_err(serde::de::Error::custom),
+            13 => serde_json::from_value(value)
+                .map(RichBlock::RichBlockTable)
+                .map_err(serde::de::Error::custom),
+            14 => serde_json::from_value(value)
+                .map(RichBlock::RichBlockDetails)
+                .map_err(serde::de::Error::custom),
+            15 => serde_json::from_value::<RichBlockMap>(value)
+                .map(|inner| RichBlock::RichBlockMap(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            16 => serde_json::from_value(value)
+                .map(RichBlock::RichBlockButtons)
+                .map_err(serde::de::Error::custom),
+            17 => serde_json::from_value::<RichBlockAnimation>(value)
+                .map(|inner| RichBlock::RichBlockAnimation(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            18 => serde_json::from_value::<RichBlockAudio>(value)
+                .map(|inner| RichBlock::RichBlockAudio(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            19 => serde_json::from_value::<RichBlockDocument>(value)
+                .map(|inner| RichBlock::RichBlockDocument(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            20 => serde_json::from_value(value)
+                .map(RichBlock::RichBlockPhoto)
+                .map_err(serde::de::Error::custom),
+            21 => serde_json::from_value::<RichBlockVideo>(value)
+                .map(|inner| RichBlock::RichBlockVideo(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            22 => serde_json::from_value::<RichBlockVoiceNote>(value)
+                .map(|inner| RichBlock::RichBlockVoiceNote(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            23 => serde_json::from_value(value)
+                .map(RichBlock::RichBlockThinking)
+                .map_err(serde::de::Error::custom),
+            _ => unreachable!(),
+        }
+    }
 }
 
 /// Union of `RichTextBold`, `RichTextItalic`, `RichTextUnderline`, `RichTextStrikethrough`, `RichTextSpoiler`, `RichTextDateTime`, `RichTextTextMention`, `RichTextSubscript`, `RichTextSuperscript`, `RichTextMarked`, `RichTextCode`, `RichTextCustomEmoji`, `RichTextMathematicalExpression`, `RichTextUrl`, `RichTextEmailAddress`, `RichTextPhoneNumber`, `RichTextBankCardNumber`, `RichTextMention`, `RichTextHashtag`, `RichTextCashtag`, `RichTextBotCommand`, `RichTextButton`, `RichTextAnchor`, `RichTextAnchorLink`, `RichTextReference`, `RichTextReferenceLink` as documented under its own documentation page.
 ///
-/// Decoding relies on JSON-shape disjointness between members
-/// (`#[serde(untagged)]`); declaration order follows the official docs.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+/// Dispatches deserialization by the `type` discriminator field.
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum RichText {
     RichTextBold(RichTextBold),
@@ -395,7 +1454,7 @@ pub enum RichText {
     RichTextStrikethrough(RichTextStrikethrough),
     RichTextSpoiler(RichTextSpoiler),
     RichTextDateTime(RichTextDateTime),
-    RichTextTextMention(RichTextTextMention),
+    RichTextTextMention(Box<RichTextTextMention>),
     RichTextSubscript(RichTextSubscript),
     RichTextSuperscript(RichTextSuperscript),
     RichTextMarked(RichTextMarked),
@@ -410,47 +1469,321 @@ pub enum RichText {
     RichTextHashtag(RichTextHashtag),
     RichTextCashtag(RichTextCashtag),
     RichTextBotCommand(RichTextBotCommand),
-    RichTextButton(RichTextButton),
+    RichTextButton(Box<RichTextButton>),
     RichTextAnchor(RichTextAnchor),
     RichTextAnchorLink(RichTextAnchorLink),
     RichTextReference(RichTextReference),
     RichTextReferenceLink(RichTextReferenceLink),
 }
 
+impl<'de> serde::Deserialize<'de> for RichText {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let target = match value.get("type").and_then(serde_json::Value::as_str) {
+            Some("bold") => 0usize,
+            Some("italic") => 1usize,
+            Some("underline") => 2usize,
+            Some("strikethrough") => 3usize,
+            Some("spoiler") => 4usize,
+            Some("date_time") => 5usize,
+            Some("text_mention") => 6usize,
+            Some("subscript") => 7usize,
+            Some("superscript") => 8usize,
+            Some("marked") => 9usize,
+            Some("code") => 10usize,
+            Some("custom_emoji") => 11usize,
+            Some("mathematical_expression") => 12usize,
+            Some("url") => 13usize,
+            Some("email_address") => 14usize,
+            Some("phone_number") => 15usize,
+            Some("bank_card_number") => 16usize,
+            Some("mention") => 17usize,
+            Some("hashtag") => 18usize,
+            Some("cashtag") => 19usize,
+            Some("bot_command") => 20usize,
+            Some("button") => 21usize,
+            Some("anchor") => 22usize,
+            Some("anchor_link") => 23usize,
+            Some("reference") => 24usize,
+            Some("reference_link") => 25usize,
+            Some(other) => {
+                return Err(serde::de::Error::custom(format!(
+                    "unknown `RichText` variant tag `{other}` in field `type`"
+                )));
+            }
+            None => {
+                return Err(serde::de::Error::custom(
+                    "missing or non-string discriminator field `type` for `RichText`",
+                ));
+            }
+        };
+        match target {
+            0 => serde_json::from_value(value)
+                .map(RichText::RichTextBold)
+                .map_err(serde::de::Error::custom),
+            1 => serde_json::from_value(value)
+                .map(RichText::RichTextItalic)
+                .map_err(serde::de::Error::custom),
+            2 => serde_json::from_value(value)
+                .map(RichText::RichTextUnderline)
+                .map_err(serde::de::Error::custom),
+            3 => serde_json::from_value(value)
+                .map(RichText::RichTextStrikethrough)
+                .map_err(serde::de::Error::custom),
+            4 => serde_json::from_value(value)
+                .map(RichText::RichTextSpoiler)
+                .map_err(serde::de::Error::custom),
+            5 => serde_json::from_value(value)
+                .map(RichText::RichTextDateTime)
+                .map_err(serde::de::Error::custom),
+            6 => serde_json::from_value::<RichTextTextMention>(value)
+                .map(|inner| RichText::RichTextTextMention(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            7 => serde_json::from_value(value)
+                .map(RichText::RichTextSubscript)
+                .map_err(serde::de::Error::custom),
+            8 => serde_json::from_value(value)
+                .map(RichText::RichTextSuperscript)
+                .map_err(serde::de::Error::custom),
+            9 => serde_json::from_value(value)
+                .map(RichText::RichTextMarked)
+                .map_err(serde::de::Error::custom),
+            10 => serde_json::from_value(value)
+                .map(RichText::RichTextCode)
+                .map_err(serde::de::Error::custom),
+            11 => serde_json::from_value(value)
+                .map(RichText::RichTextCustomEmoji)
+                .map_err(serde::de::Error::custom),
+            12 => serde_json::from_value(value)
+                .map(RichText::RichTextMathematicalExpression)
+                .map_err(serde::de::Error::custom),
+            13 => serde_json::from_value(value)
+                .map(RichText::RichTextUrl)
+                .map_err(serde::de::Error::custom),
+            14 => serde_json::from_value(value)
+                .map(RichText::RichTextEmailAddress)
+                .map_err(serde::de::Error::custom),
+            15 => serde_json::from_value(value)
+                .map(RichText::RichTextPhoneNumber)
+                .map_err(serde::de::Error::custom),
+            16 => serde_json::from_value(value)
+                .map(RichText::RichTextBankCardNumber)
+                .map_err(serde::de::Error::custom),
+            17 => serde_json::from_value(value)
+                .map(RichText::RichTextMention)
+                .map_err(serde::de::Error::custom),
+            18 => serde_json::from_value(value)
+                .map(RichText::RichTextHashtag)
+                .map_err(serde::de::Error::custom),
+            19 => serde_json::from_value(value)
+                .map(RichText::RichTextCashtag)
+                .map_err(serde::de::Error::custom),
+            20 => serde_json::from_value(value)
+                .map(RichText::RichTextBotCommand)
+                .map_err(serde::de::Error::custom),
+            21 => serde_json::from_value::<RichTextButton>(value)
+                .map(|inner| RichText::RichTextButton(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            22 => serde_json::from_value(value)
+                .map(RichText::RichTextAnchor)
+                .map_err(serde::de::Error::custom),
+            23 => serde_json::from_value(value)
+                .map(RichText::RichTextAnchorLink)
+                .map_err(serde::de::Error::custom),
+            24 => serde_json::from_value(value)
+                .map(RichText::RichTextReference)
+                .map_err(serde::de::Error::custom),
+            25 => serde_json::from_value(value)
+                .map(RichText::RichTextReferenceLink)
+                .map_err(serde::de::Error::custom),
+            _ => unreachable!(),
+        }
+    }
+}
+
 /// Union of `StoryAreaTypeLocation`, `StoryAreaTypeSuggestedReaction`, `StoryAreaTypeLink`, `StoryAreaTypeWeather`, `StoryAreaTypeUniqueGift` as documented under its own documentation page.
 ///
-/// Decoding relies on JSON-shape disjointness between members
-/// (`#[serde(untagged)]`); declaration order follows the official docs.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+/// Dispatches deserialization by the `type` discriminator field.
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum StoryAreaType {
-    StoryAreaTypeLocation(StoryAreaTypeLocation),
+    StoryAreaTypeLocation(Box<StoryAreaTypeLocation>),
     StoryAreaTypeSuggestedReaction(StoryAreaTypeSuggestedReaction),
     StoryAreaTypeLink(StoryAreaTypeLink),
     StoryAreaTypeWeather(StoryAreaTypeWeather),
     StoryAreaTypeUniqueGift(StoryAreaTypeUniqueGift),
 }
 
+impl<'de> serde::Deserialize<'de> for StoryAreaType {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let target = match value.get("type").and_then(serde_json::Value::as_str) {
+            Some("location") => 0usize,
+            Some("suggested_reaction") => 1usize,
+            Some("link") => 2usize,
+            Some("weather") => 3usize,
+            Some("unique_gift") => 4usize,
+            Some(other) => {
+                return Err(serde::de::Error::custom(format!(
+                    "unknown `StoryAreaType` variant tag `{other}` in field `type`"
+                )));
+            }
+            None => {
+                return Err(serde::de::Error::custom(
+                    "missing or non-string discriminator field `type` for `StoryAreaType`",
+                ));
+            }
+        };
+        match target {
+            0 => serde_json::from_value::<StoryAreaTypeLocation>(value)
+                .map(|inner| StoryAreaType::StoryAreaTypeLocation(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            1 => serde_json::from_value(value)
+                .map(StoryAreaType::StoryAreaTypeSuggestedReaction)
+                .map_err(serde::de::Error::custom),
+            2 => serde_json::from_value(value)
+                .map(StoryAreaType::StoryAreaTypeLink)
+                .map_err(serde::de::Error::custom),
+            3 => serde_json::from_value(value)
+                .map(StoryAreaType::StoryAreaTypeWeather)
+                .map_err(serde::de::Error::custom),
+            4 => serde_json::from_value(value)
+                .map(StoryAreaType::StoryAreaTypeUniqueGift)
+                .map_err(serde::de::Error::custom),
+            _ => unreachable!(),
+        }
+    }
+}
+
 /// Union of `TransactionPartnerUser`, `TransactionPartnerChat`, `TransactionPartnerAffiliateProgram`, `TransactionPartnerFragment`, `TransactionPartnerTelegramAds`, `TransactionPartnerTelegramApi`, `TransactionPartnerOther` as documented under its own documentation page.
 ///
-/// Decoding relies on JSON-shape disjointness between members
-/// (`#[serde(untagged)]`); declaration order follows the official docs.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+/// Dispatches deserialization by the `type` discriminator field.
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum TransactionPartner {
-    TransactionPartnerUser(TransactionPartnerUser),
-    TransactionPartnerChat(TransactionPartnerChat),
-    TransactionPartnerAffiliateProgram(TransactionPartnerAffiliateProgram),
+    TransactionPartnerUser(Box<TransactionPartnerUser>),
+    TransactionPartnerChat(Box<TransactionPartnerChat>),
+    TransactionPartnerAffiliateProgram(Box<TransactionPartnerAffiliateProgram>),
     TransactionPartnerFragment(TransactionPartnerFragment),
     TransactionPartnerTelegramAds(TransactionPartnerTelegramAds),
     TransactionPartnerTelegramApi(TransactionPartnerTelegramApi),
     TransactionPartnerOther(TransactionPartnerOther),
 }
 
+impl<'de> serde::Deserialize<'de> for TransactionPartner {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let target = match value.get("type").and_then(serde_json::Value::as_str) {
+            Some("user") => 0usize,
+            Some("chat") => 1usize,
+            Some("affiliate_program") => 2usize,
+            Some("fragment") => 3usize,
+            Some("telegram_ads") => 4usize,
+            Some("telegram_api") => 5usize,
+            Some("other") => 6usize,
+            Some(other) => {
+                return Err(serde::de::Error::custom(format!(
+                    "unknown `TransactionPartner` variant tag `{other}` in field `type`"
+                )));
+            }
+            None => {
+                return Err(serde::de::Error::custom(
+                    "missing or non-string discriminator field `type` for `TransactionPartner`",
+                ));
+            }
+        };
+        match target {
+            0 => serde_json::from_value::<TransactionPartnerUser>(value)
+                .map(|inner| TransactionPartner::TransactionPartnerUser(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            1 => serde_json::from_value::<TransactionPartnerChat>(value)
+                .map(|inner| TransactionPartner::TransactionPartnerChat(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            2 => serde_json::from_value::<TransactionPartnerAffiliateProgram>(value)
+                .map(|inner| {
+                    TransactionPartner::TransactionPartnerAffiliateProgram(Box::new(inner))
+                })
+                .map_err(serde::de::Error::custom),
+            3 => serde_json::from_value(value)
+                .map(TransactionPartner::TransactionPartnerFragment)
+                .map_err(serde::de::Error::custom),
+            4 => serde_json::from_value(value)
+                .map(TransactionPartner::TransactionPartnerTelegramAds)
+                .map_err(serde::de::Error::custom),
+            5 => serde_json::from_value(value)
+                .map(TransactionPartner::TransactionPartnerTelegramApi)
+                .map_err(serde::de::Error::custom),
+            6 => serde_json::from_value(value)
+                .map(TransactionPartner::TransactionPartnerOther)
+                .map_err(serde::de::Error::custom),
+            _ => unreachable!(),
+        }
+    }
+}
+
+/// Union of `InputMediaAnimation`, `InputMediaAudio`, `InputMediaDocument`, `InputMediaPhoto`, `InputMediaVideo`, `InputMediaVoiceNote` as documented by a composite field or return expression.
+///
+/// Dispatches deserialization by the `type` discriminator field.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(untagged)]
+pub enum InputMediaAnimationUnion {
+    InputMediaAnimation(Box<InputMediaAnimation>),
+    InputMediaAudio(Box<InputMediaAudio>),
+    InputMediaDocument(Box<InputMediaDocument>),
+    InputMediaPhoto(Box<InputMediaPhoto>),
+    InputMediaVideo(Box<InputMediaVideo>),
+    InputMediaVoiceNote(Box<InputMediaVoiceNote>),
+}
+
+impl<'de> serde::Deserialize<'de> for InputMediaAnimationUnion {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let target = match value.get("type").and_then(serde_json::Value::as_str) {
+            Some("animation") => 0usize,
+            Some("audio") => 1usize,
+            Some("document") => 2usize,
+            Some("photo") => 3usize,
+            Some("video") => 4usize,
+            Some("voice_note") => 5usize,
+            Some(other) => {
+                return Err(serde::de::Error::custom(format!(
+                    "unknown `InputMediaAnimationUnion` variant tag `{other}` in field `type`"
+                )));
+            }
+            None => {
+                return Err(serde::de::Error::custom(
+                    "missing or non-string discriminator field `type` for `InputMediaAnimationUnion`",
+                ));
+            }
+        };
+        match target {
+            0 => serde_json::from_value::<InputMediaAnimation>(value)
+                .map(|inner| InputMediaAnimationUnion::InputMediaAnimation(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            1 => serde_json::from_value::<InputMediaAudio>(value)
+                .map(|inner| InputMediaAnimationUnion::InputMediaAudio(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            2 => serde_json::from_value::<InputMediaDocument>(value)
+                .map(|inner| InputMediaAnimationUnion::InputMediaDocument(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            3 => serde_json::from_value::<InputMediaPhoto>(value)
+                .map(|inner| InputMediaAnimationUnion::InputMediaPhoto(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            4 => serde_json::from_value::<InputMediaVideo>(value)
+                .map(|inner| InputMediaAnimationUnion::InputMediaVideo(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            5 => serde_json::from_value::<InputMediaVoiceNote>(value)
+                .map(|inner| InputMediaAnimationUnion::InputMediaVoiceNote(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            _ => unreachable!(),
+        }
+    }
+}
+
 /// Union of `InlineKeyboardMarkup`, `ReplyKeyboardMarkup`, `ReplyKeyboardRemove`, `ForceReply` as documented under its own documentation page.
 ///
 /// Decoding relies on JSON-shape disjointness between members
-/// (`#[serde(untagged)]`); declaration order follows the official docs.
+/// (`#[serde(untagged)]`); more-specific required-field supersets precede subsets.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum ReplyMarkup {
@@ -458,6 +1791,60 @@ pub enum ReplyMarkup {
     ReplyKeyboardMarkup(ReplyKeyboardMarkup),
     ReplyKeyboardRemove(ReplyKeyboardRemove),
     ForceReply(ForceReply),
+}
+
+/// Union of `InputMediaAudio`, `InputMediaDocument`, `InputMediaLivePhoto`, `InputMediaPhoto`, `InputMediaVideo` as documented by a composite field or return expression.
+///
+/// Dispatches deserialization by the `type` discriminator field.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(untagged)]
+pub enum InputMediaAudioUnion {
+    InputMediaAudio(Box<InputMediaAudio>),
+    InputMediaDocument(Box<InputMediaDocument>),
+    InputMediaLivePhoto(Box<InputMediaLivePhoto>),
+    InputMediaPhoto(Box<InputMediaPhoto>),
+    InputMediaVideo(Box<InputMediaVideo>),
+}
+
+impl<'de> serde::Deserialize<'de> for InputMediaAudioUnion {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let target = match value.get("type").and_then(serde_json::Value::as_str) {
+            Some("audio") => 0usize,
+            Some("document") => 1usize,
+            Some("live_photo") => 2usize,
+            Some("photo") => 3usize,
+            Some("video") => 4usize,
+            Some(other) => {
+                return Err(serde::de::Error::custom(format!(
+                    "unknown `InputMediaAudioUnion` variant tag `{other}` in field `type`"
+                )));
+            }
+            None => {
+                return Err(serde::de::Error::custom(
+                    "missing or non-string discriminator field `type` for `InputMediaAudioUnion`",
+                ));
+            }
+        };
+        match target {
+            0 => serde_json::from_value::<InputMediaAudio>(value)
+                .map(|inner| InputMediaAudioUnion::InputMediaAudio(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            1 => serde_json::from_value::<InputMediaDocument>(value)
+                .map(|inner| InputMediaAudioUnion::InputMediaDocument(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            2 => serde_json::from_value::<InputMediaLivePhoto>(value)
+                .map(|inner| InputMediaAudioUnion::InputMediaLivePhoto(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            3 => serde_json::from_value::<InputMediaPhoto>(value)
+                .map(|inner| InputMediaAudioUnion::InputMediaPhoto(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            4 => serde_json::from_value::<InputMediaVideo>(value)
+                .map(|inner| InputMediaAudioUnion::InputMediaVideo(Box::new(inner)))
+                .map_err(serde::de::Error::custom),
+            _ => unreachable!(),
+        }
+    }
 }
 
 /// `AcceptedGiftTypes` — see the [official definition](https://core.telegram.org/bots/api#acceptedgifttypes).
@@ -565,7 +1952,7 @@ pub struct Audio {
 
 /// `BackgroundFillFreeformGradient` — see the [official definition](https://core.telegram.org/bots/api#backgroundfillfreeformgradient).
 /// The background is a freeform gradient that rotates after every message in the chat.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct BackgroundFillFreeformGradient {
     /// Type of the background fill, always “freeform_gradient”
     pub r#type: String,
@@ -574,9 +1961,18 @@ pub struct BackgroundFillFreeformGradient {
     pub colors: Vec<i64>,
 }
 
+impl Default for BackgroundFillFreeformGradient {
+    fn default() -> Self {
+        Self {
+            r#type: "freeform_gradient".to_owned(),
+            colors: Default::default(),
+        }
+    }
+}
+
 /// `BackgroundFillGradient` — see the [official definition](https://core.telegram.org/bots/api#backgroundfillgradient).
 /// The background is a gradient fill.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct BackgroundFillGradient {
     /// Type of the background fill, always “gradient”
     pub r#type: String,
@@ -588,9 +1984,20 @@ pub struct BackgroundFillGradient {
     pub rotation_angle: i64,
 }
 
+impl Default for BackgroundFillGradient {
+    fn default() -> Self {
+        Self {
+            r#type: "gradient".to_owned(),
+            top_color: Default::default(),
+            bottom_color: Default::default(),
+            rotation_angle: Default::default(),
+        }
+    }
+}
+
 /// `BackgroundFillSolid` — see the [official definition](https://core.telegram.org/bots/api#backgroundfillsolid).
 /// The background is filled using the selected color.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct BackgroundFillSolid {
     /// Type of the background fill, always “solid”
     pub r#type: String,
@@ -598,14 +2005,32 @@ pub struct BackgroundFillSolid {
     pub color: i64,
 }
 
+impl Default for BackgroundFillSolid {
+    fn default() -> Self {
+        Self {
+            r#type: "solid".to_owned(),
+            color: Default::default(),
+        }
+    }
+}
+
 /// `BackgroundTypeChatTheme` — see the [official definition](https://core.telegram.org/bots/api#backgroundtypechattheme).
 /// The background is taken directly from a built-in chat theme.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct BackgroundTypeChatTheme {
     /// Type of the background, always “chat_theme”
     pub r#type: String,
     /// Name of the chat theme, which is usually an emoji
     pub theme_name: String,
+}
+
+impl Default for BackgroundTypeChatTheme {
+    fn default() -> Self {
+        Self {
+            r#type: "chat_theme".to_owned(),
+            theme_name: Default::default(),
+        }
+    }
 }
 
 /// `BackgroundTypeFill` — see the [official definition](https://core.telegram.org/bots/api#backgroundtypefill).
@@ -644,7 +2069,7 @@ pub struct BackgroundTypePattern {
 
 /// `BackgroundTypeWallpaper` — see the [official definition](https://core.telegram.org/bots/api#backgroundtypewallpaper).
 /// The background is a wallpaper in the JPEG format.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct BackgroundTypeWallpaper {
     /// Type of the background, always “wallpaper”
     pub r#type: String,
@@ -659,6 +2084,18 @@ pub struct BackgroundTypeWallpaper {
     /// Optional . True , if the background moves slightly when the device is tilted
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub is_moving: Option<bool>,
+}
+
+impl Default for BackgroundTypeWallpaper {
+    fn default() -> Self {
+        Self {
+            r#type: "wallpaper".to_owned(),
+            document: Default::default(),
+            dark_theme_dimming: Default::default(),
+            is_blurred: None,
+            is_moving: None,
+        }
+    }
 }
 
 /// `Birthdate` — see the [official definition](https://core.telegram.org/bots/api#birthdate).
@@ -702,26 +2139,50 @@ pub struct BotCommand {
 
 /// `BotCommandScopeAllChatAdministrators` — see the [official definition](https://core.telegram.org/bots/api#botcommandscopeallchatadministrators).
 /// Represents the scope of bot commands, covering all group and supergroup chat administrators.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct BotCommandScopeAllChatAdministrators {
     /// Scope type, must be all_chat_administrators
     pub r#type: String,
 }
 
+impl Default for BotCommandScopeAllChatAdministrators {
+    fn default() -> Self {
+        Self {
+            r#type: "all_chat_administrators".to_owned(),
+        }
+    }
+}
+
 /// `BotCommandScopeAllGroupChats` — see the [official definition](https://core.telegram.org/bots/api#botcommandscopeallgroupchats).
 /// Represents the scope of bot commands, covering all group and supergroup chats.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct BotCommandScopeAllGroupChats {
     /// Scope type, must be all_group_chats
     pub r#type: String,
 }
 
+impl Default for BotCommandScopeAllGroupChats {
+    fn default() -> Self {
+        Self {
+            r#type: "all_group_chats".to_owned(),
+        }
+    }
+}
+
 /// `BotCommandScopeAllPrivateChats` — see the [official definition](https://core.telegram.org/bots/api#botcommandscopeallprivatechats).
 /// Represents the scope of bot commands, covering all private chats.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct BotCommandScopeAllPrivateChats {
     /// Scope type, must be all_private_chats
     pub r#type: String,
+}
+
+impl Default for BotCommandScopeAllPrivateChats {
+    fn default() -> Self {
+        Self {
+            r#type: "all_private_chats".to_owned(),
+        }
+    }
 }
 
 /// `BotCommandScopeChat` — see the [official definition](https://core.telegram.org/bots/api#botcommandscopechat).
@@ -763,10 +2224,18 @@ pub struct BotCommandScopeChatMember {
 /// `BotCommandScopeDefault` — see the [official definition](https://core.telegram.org/bots/api#botcommandscopedefault).
 /// Represents the default scope of bot commands. Default commands are used if no commands with a
 /// narrower scope are specified for the user.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct BotCommandScopeDefault {
     /// Scope type, must be default
     pub r#type: String,
+}
+
+impl Default for BotCommandScopeDefault {
+    fn default() -> Self {
+        Self {
+            r#type: "default".to_owned(),
+        }
+    }
 }
 
 /// `BotDescription` — see the [official definition](https://core.telegram.org/bots/api#botdescription).
@@ -947,8 +2416,7 @@ pub struct BusinessOpeningHoursInterval {
 /// `CallbackGame` — see the [official definition](https://core.telegram.org/bots/api#callbackgame).
 /// A placeholder, currently holds no information. Use BotFather to set up your game.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct CallbackGame {
-}
+pub struct CallbackGame {}
 
 /// `CallbackQuery` — see the [official definition](https://core.telegram.org/bots/api#callbackquery).
 /// This object represents an incoming callback query from a callback button in an inline keyboard .
@@ -1119,7 +2587,7 @@ pub struct ChatBoostRemoved {
 /// `ChatBoostSourceGiftCode` — see the [official definition](https://core.telegram.org/bots/api#chatboostsourcegiftcode).
 /// The boost was obtained by the creation of Telegram Premium gift codes to boost a chat. Each such
 /// code boosts the chat 4 times for the duration of the corresponding Telegram Premium subscription.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ChatBoostSourceGiftCode {
     /// Source of the boost, always “gift_code”
     pub source: String,
@@ -1127,12 +2595,21 @@ pub struct ChatBoostSourceGiftCode {
     pub user: User,
 }
 
+impl Default for ChatBoostSourceGiftCode {
+    fn default() -> Self {
+        Self {
+            source: "gift_code".to_owned(),
+            user: Default::default(),
+        }
+    }
+}
+
 /// `ChatBoostSourceGiveaway` — see the [official definition](https://core.telegram.org/bots/api#chatboostsourcegiveaway).
 /// The boost was obtained by the creation of a Telegram Premium or a Telegram Star giveaway. This
 /// boosts the chat 4 times for the duration of the corresponding Telegram Premium subscription for
 /// Telegram Premium giveaways and prize_star_count / 500 times for one year for Telegram Star
 /// giveaways.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ChatBoostSourceGiveaway {
     /// Source of the boost, always “giveaway”
     pub source: String,
@@ -1151,15 +2628,36 @@ pub struct ChatBoostSourceGiveaway {
     pub is_unclaimed: Option<bool>,
 }
 
+impl Default for ChatBoostSourceGiveaway {
+    fn default() -> Self {
+        Self {
+            source: "giveaway".to_owned(),
+            giveaway_message_id: Default::default(),
+            user: None,
+            prize_star_count: None,
+            is_unclaimed: None,
+        }
+    }
+}
+
 /// `ChatBoostSourcePremium` — see the [official definition](https://core.telegram.org/bots/api#chatboostsourcepremium).
 /// The boost was obtained by subscribing to Telegram Premium or by gifting a Telegram Premium
 /// subscription to another user.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ChatBoostSourcePremium {
     /// Source of the boost, always “premium”
     pub source: String,
     /// User that boosted the chat
     pub user: User,
+}
+
+impl Default for ChatBoostSourcePremium {
+    fn default() -> Self {
+        Self {
+            source: "premium".to_owned(),
+            user: Default::default(),
+        }
+    }
 }
 
 /// `ChatBoostUpdated` — see the [official definition](https://core.telegram.org/bots/api#chatboostupdated).
@@ -1439,7 +2937,7 @@ pub struct ChatLocation {
 
 /// `ChatMemberAdministrator` — see the [official definition](https://core.telegram.org/bots/api#chatmemberadministrator).
 /// Represents a chat member that has some additional privileges.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ChatMemberAdministrator {
     /// The member's status in the chat, always “administrator”
     pub status: String,
@@ -1506,10 +3004,39 @@ pub struct ChatMemberAdministrator {
     pub custom_title: Option<String>,
 }
 
+impl Default for ChatMemberAdministrator {
+    fn default() -> Self {
+        Self {
+            status: "administrator".to_owned(),
+            user: Default::default(),
+            can_be_edited: Default::default(),
+            is_anonymous: Default::default(),
+            can_manage_chat: Default::default(),
+            can_delete_messages: Default::default(),
+            can_manage_video_chats: Default::default(),
+            can_restrict_members: Default::default(),
+            can_promote_members: Default::default(),
+            can_change_info: Default::default(),
+            can_invite_users: Default::default(),
+            can_post_stories: Default::default(),
+            can_edit_stories: Default::default(),
+            can_delete_stories: Default::default(),
+            can_post_messages: None,
+            can_edit_messages: None,
+            can_pin_messages: None,
+            can_manage_topics: None,
+            can_manage_direct_messages: None,
+            can_manage_tags: None,
+            can_send_welcome_messages: Default::default(),
+            custom_title: None,
+        }
+    }
+}
+
 /// `ChatMemberBanned` — see the [official definition](https://core.telegram.org/bots/api#chatmemberbanned).
 /// Represents a chat member that was banned in the chat and can't return to the chat or view chat
 /// messages.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ChatMemberBanned {
     /// The member's status in the chat, always “kicked”
     pub status: String,
@@ -1520,9 +3047,19 @@ pub struct ChatMemberBanned {
     pub until_date: i64,
 }
 
+impl Default for ChatMemberBanned {
+    fn default() -> Self {
+        Self {
+            status: "kicked".to_owned(),
+            user: Default::default(),
+            until_date: Default::default(),
+        }
+    }
+}
+
 /// `ChatMemberLeft` — see the [official definition](https://core.telegram.org/bots/api#chatmemberleft).
 /// Represents a chat member that isn't currently a member of the chat, but may join it themselves.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ChatMemberLeft {
     /// The member's status in the chat, always “left”
     pub status: String,
@@ -1530,9 +3067,18 @@ pub struct ChatMemberLeft {
     pub user: User,
 }
 
+impl Default for ChatMemberLeft {
+    fn default() -> Self {
+        Self {
+            status: "left".to_owned(),
+            user: Default::default(),
+        }
+    }
+}
+
 /// `ChatMemberMember` — see the [official definition](https://core.telegram.org/bots/api#chatmembermember).
 /// Represents a chat member that has no additional privileges or restrictions.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ChatMemberMember {
     /// The member's status in the chat, always “member”
     pub status: String,
@@ -1546,9 +3092,20 @@ pub struct ChatMemberMember {
     pub until_date: Option<i64>,
 }
 
+impl Default for ChatMemberMember {
+    fn default() -> Self {
+        Self {
+            status: "member".to_owned(),
+            tag: None,
+            user: Default::default(),
+            until_date: None,
+        }
+    }
+}
+
 /// `ChatMemberOwner` — see the [official definition](https://core.telegram.org/bots/api#chatmemberowner).
 /// Represents a chat member that owns the chat and has all administrator privileges.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ChatMemberOwner {
     /// The member's status in the chat, always “creator”
     pub status: String,
@@ -1561,9 +3118,20 @@ pub struct ChatMemberOwner {
     pub custom_title: Option<String>,
 }
 
+impl Default for ChatMemberOwner {
+    fn default() -> Self {
+        Self {
+            status: "creator".to_owned(),
+            user: Default::default(),
+            is_anonymous: Default::default(),
+            custom_title: None,
+        }
+    }
+}
+
 /// `ChatMemberRestricted` — see the [official definition](https://core.telegram.org/bots/api#chatmemberrestricted).
 /// Represents a chat member that is under certain restrictions in the chat. Supergroups only.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ChatMemberRestricted {
     /// The member's status in the chat, always “restricted”
     pub status: String,
@@ -1610,6 +3178,34 @@ pub struct ChatMemberRestricted {
     /// Date when restrictions will be lifted for this user; Unix time. If 0, then the user is restricted
     /// forever.
     pub until_date: i64,
+}
+
+impl Default for ChatMemberRestricted {
+    fn default() -> Self {
+        Self {
+            status: "restricted".to_owned(),
+            tag: None,
+            user: Default::default(),
+            is_member: Default::default(),
+            can_send_messages: Default::default(),
+            can_send_audios: Default::default(),
+            can_send_documents: Default::default(),
+            can_send_photos: Default::default(),
+            can_send_videos: Default::default(),
+            can_send_video_notes: Default::default(),
+            can_send_voice_notes: Default::default(),
+            can_send_polls: Default::default(),
+            can_send_other_messages: Default::default(),
+            can_add_web_page_previews: Default::default(),
+            can_react_to_messages: Default::default(),
+            can_edit_tag: Default::default(),
+            can_change_info: Default::default(),
+            can_invite_users: Default::default(),
+            can_pin_messages: Default::default(),
+            can_manage_topics: Default::default(),
+            until_date: Default::default(),
+        }
+    }
 }
 
 /// `ChatMemberUpdated` — see the [official definition](https://core.telegram.org/bots/api#chatmemberupdated).
@@ -1882,8 +3478,7 @@ pub struct CommunityChatJoined {
 /// Describes a service message about a chat or a bot being removed from a community. Currently holds
 /// no information.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct CommunityChatRemoved {
-}
+pub struct CommunityChatRemoved {}
 
 /// `Contact` — see the [official definition](https://core.telegram.org/bots/api#contact).
 /// This object represents a phone contact.
@@ -1934,7 +3529,7 @@ pub struct DirectMessagePriceChanged {
     pub are_direct_messages_enabled: bool,
     /// Optional . The new number of Telegram Stars that must be paid by users for each direct message
     /// sent to the channel. Does not apply to users who have been exempted by administrators. Defaults to
-    /// 0.
+    /// 0\.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub direct_message_star_count: Option<i64>,
 }
@@ -1956,8 +3551,7 @@ pub struct DirectMessagesTopic {
 /// `DisabledButton` — see the [official definition](https://core.telegram.org/bots/api#disabledbutton).
 /// This object represents a disabled button which does nothing. Currently holds no information.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct DisabledButton {
-}
+pub struct DisabledButton {}
 
 /// `Document` — see the [official definition](https://core.telegram.org/bots/api#document).
 /// This object represents a general file (as opposed to photos , voice messages and audio files ).
@@ -2226,8 +3820,7 @@ pub struct ForumTopic {
 /// This object represents a service message about a forum topic closed in the chat. Currently holds
 /// no information.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct ForumTopicClosed {
-}
+pub struct ForumTopicClosed {}
 
 /// `ForumTopicCreated` — see the [official definition](https://core.telegram.org/bots/api#forumtopiccreated).
 /// This object represents a service message about a new forum topic created in the chat.
@@ -2263,8 +3856,7 @@ pub struct ForumTopicEdited {
 /// This object represents a service message about a forum topic reopened in the chat. Currently holds
 /// no information.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct ForumTopicReopened {
-}
+pub struct ForumTopicReopened {}
 
 /// `Game` — see the [official definition](https://core.telegram.org/bots/api#game).
 /// This object represents a game. Use BotFather to create and edit games, their short names will act
@@ -2306,15 +3898,13 @@ pub struct GameHighScore {
 /// This object represents a service message about General forum topic hidden in the chat. Currently
 /// holds no information.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct GeneralForumTopicHidden {
-}
+pub struct GeneralForumTopicHidden {}
 
 /// `GeneralForumTopicUnhidden` — see the [official definition](https://core.telegram.org/bots/api#generalforumtopicunhidden).
 /// This object represents a service message about General forum topic unhidden in the chat. Currently
 /// holds no information.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct GeneralForumTopicUnhidden {
-}
+pub struct GeneralForumTopicUnhidden {}
 
 /// `Gift` — see the [official definition](https://core.telegram.org/bots/api#gift).
 /// This object represents a gift that can be sent by the bot.
@@ -2582,7 +4172,7 @@ pub struct InlineKeyboardButton {
     /// Optional . If set, pressing the button will insert the bot's username and the specified inline
     /// query in the current chat's input field. May be empty, in which case only the bot's username will
     /// be inserted. This offers a quick way for the user to open your bot in inline mode in the same chat
-    /// - good for selecting something from multiple options. Not supported in channels and for messages
+    /// \- good for selecting something from multiple options. Not supported in channels and for messages
     /// sent in channel direct messages chats and on behalf of a business account.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub switch_inline_query_current_chat: Option<String>,
@@ -2682,7 +4272,7 @@ pub struct InlineQueryResultArticle {
 /// Represents a link to an MP3 audio file. By default, this audio file will be sent by the user.
 /// Alternatively, you can use input_message_content to send a message with the specified content
 /// instead of the audio.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InlineQueryResultAudio {
     /// Type of the result, must be audio
     pub r#type: String,
@@ -2717,11 +4307,29 @@ pub struct InlineQueryResultAudio {
     pub input_message_content: Option<InputMessageContent>,
 }
 
+impl Default for InlineQueryResultAudio {
+    fn default() -> Self {
+        Self {
+            r#type: "audio".to_owned(),
+            id: Default::default(),
+            audio_url: Default::default(),
+            title: Default::default(),
+            caption: None,
+            parse_mode: None,
+            caption_entities: None,
+            performer: None,
+            audio_duration: None,
+            reply_markup: None,
+            input_message_content: None,
+        }
+    }
+}
+
 /// `InlineQueryResultCachedAudio` — see the [official definition](https://core.telegram.org/bots/api#inlinequeryresultcachedaudio).
 /// Represents a link to an MP3 audio file stored on the Telegram servers. By default, this audio file
 /// will be sent by the user. Alternatively, you can use input_message_content to send a message with
 /// the specified content instead of the audio.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InlineQueryResultCachedAudio {
     /// Type of the result, must be audio
     pub r#type: String,
@@ -2748,11 +4356,26 @@ pub struct InlineQueryResultCachedAudio {
     pub input_message_content: Option<InputMessageContent>,
 }
 
+impl Default for InlineQueryResultCachedAudio {
+    fn default() -> Self {
+        Self {
+            r#type: "audio".to_owned(),
+            id: Default::default(),
+            audio_file_id: Default::default(),
+            caption: None,
+            parse_mode: None,
+            caption_entities: None,
+            reply_markup: None,
+            input_message_content: None,
+        }
+    }
+}
+
 /// `InlineQueryResultCachedDocument` — see the [official definition](https://core.telegram.org/bots/api#inlinequeryresultcacheddocument).
 /// Represents a link to a file stored on the Telegram servers. By default, this file will be sent by
 /// the user with an optional caption. Alternatively, you can use input_message_content to send a
 /// message with the specified content instead of the file.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InlineQueryResultCachedDocument {
     /// Type of the result, must be document
     pub r#type: String,
@@ -2784,11 +4407,28 @@ pub struct InlineQueryResultCachedDocument {
     pub input_message_content: Option<InputMessageContent>,
 }
 
+impl Default for InlineQueryResultCachedDocument {
+    fn default() -> Self {
+        Self {
+            r#type: "document".to_owned(),
+            id: Default::default(),
+            title: Default::default(),
+            document_file_id: Default::default(),
+            description: None,
+            caption: None,
+            parse_mode: None,
+            caption_entities: None,
+            reply_markup: None,
+            input_message_content: None,
+        }
+    }
+}
+
 /// `InlineQueryResultCachedGif` — see the [official definition](https://core.telegram.org/bots/api#inlinequeryresultcachedgif).
 /// Represents a link to an animated GIF file stored on the Telegram servers. By default, this
 /// animated GIF file will be sent by the user with an optional caption. Alternatively, you can use
 /// input_message_content to send a message with specified content instead of the animation.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InlineQueryResultCachedGif {
     /// Type of the result, must be gif
     pub r#type: String,
@@ -2820,12 +4460,29 @@ pub struct InlineQueryResultCachedGif {
     pub input_message_content: Option<InputMessageContent>,
 }
 
+impl Default for InlineQueryResultCachedGif {
+    fn default() -> Self {
+        Self {
+            r#type: "gif".to_owned(),
+            id: Default::default(),
+            gif_file_id: Default::default(),
+            title: None,
+            caption: None,
+            parse_mode: None,
+            caption_entities: None,
+            show_caption_above_media: None,
+            reply_markup: None,
+            input_message_content: None,
+        }
+    }
+}
+
 /// `InlineQueryResultCachedMpeg4Gif` — see the [official definition](https://core.telegram.org/bots/api#inlinequeryresultcachedmpeg4gif).
 /// Represents a link to a video animation (H.264/MPEG-4 AVC video without sound) stored on the
 /// Telegram servers. By default, this animated MPEG-4 file will be sent by the user with an optional
 /// caption. Alternatively, you can use input_message_content to send a message with the specified
 /// content instead of the animation.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InlineQueryResultCachedMpeg4Gif {
     /// Type of the result, must be mpeg4_gif
     pub r#type: String,
@@ -2857,11 +4514,28 @@ pub struct InlineQueryResultCachedMpeg4Gif {
     pub input_message_content: Option<InputMessageContent>,
 }
 
+impl Default for InlineQueryResultCachedMpeg4Gif {
+    fn default() -> Self {
+        Self {
+            r#type: "mpeg4_gif".to_owned(),
+            id: Default::default(),
+            mpeg4_file_id: Default::default(),
+            title: None,
+            caption: None,
+            parse_mode: None,
+            caption_entities: None,
+            show_caption_above_media: None,
+            reply_markup: None,
+            input_message_content: None,
+        }
+    }
+}
+
 /// `InlineQueryResultCachedPhoto` — see the [official definition](https://core.telegram.org/bots/api#inlinequeryresultcachedphoto).
 /// Represents a link to a photo stored on the Telegram servers. By default, this photo will be sent
 /// by the user with an optional caption. Alternatively, you can use input_message_content to send a
 /// message with the specified content instead of the photo.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InlineQueryResultCachedPhoto {
     /// Type of the result, must be photo
     pub r#type: String,
@@ -2897,11 +4571,29 @@ pub struct InlineQueryResultCachedPhoto {
     pub input_message_content: Option<InputMessageContent>,
 }
 
+impl Default for InlineQueryResultCachedPhoto {
+    fn default() -> Self {
+        Self {
+            r#type: "photo".to_owned(),
+            id: Default::default(),
+            photo_file_id: Default::default(),
+            title: None,
+            description: None,
+            caption: None,
+            parse_mode: None,
+            caption_entities: None,
+            show_caption_above_media: None,
+            reply_markup: None,
+            input_message_content: None,
+        }
+    }
+}
+
 /// `InlineQueryResultCachedSticker` — see the [official definition](https://core.telegram.org/bots/api#inlinequeryresultcachedsticker).
 /// Represents a link to a sticker stored on the Telegram servers. By default, this sticker will be
 /// sent by the user. Alternatively, you can use input_message_content to send a message with the
 /// specified content instead of the sticker.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InlineQueryResultCachedSticker {
     /// Type of the result, must be sticker
     pub r#type: String,
@@ -2917,11 +4609,23 @@ pub struct InlineQueryResultCachedSticker {
     pub input_message_content: Option<InputMessageContent>,
 }
 
+impl Default for InlineQueryResultCachedSticker {
+    fn default() -> Self {
+        Self {
+            r#type: "sticker".to_owned(),
+            id: Default::default(),
+            sticker_file_id: Default::default(),
+            reply_markup: None,
+            input_message_content: None,
+        }
+    }
+}
+
 /// `InlineQueryResultCachedVideo` — see the [official definition](https://core.telegram.org/bots/api#inlinequeryresultcachedvideo).
 /// Represents a link to a video file stored on the Telegram servers. By default, this video file will
 /// be sent by the user with an optional caption. Alternatively, you can use input_message_content to
 /// send a message with the specified content instead of the video.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InlineQueryResultCachedVideo {
     /// Type of the result, must be video
     pub r#type: String,
@@ -2956,11 +4660,29 @@ pub struct InlineQueryResultCachedVideo {
     pub input_message_content: Option<InputMessageContent>,
 }
 
+impl Default for InlineQueryResultCachedVideo {
+    fn default() -> Self {
+        Self {
+            r#type: "video".to_owned(),
+            id: Default::default(),
+            video_file_id: Default::default(),
+            title: Default::default(),
+            description: None,
+            caption: None,
+            parse_mode: None,
+            caption_entities: None,
+            show_caption_above_media: None,
+            reply_markup: None,
+            input_message_content: None,
+        }
+    }
+}
+
 /// `InlineQueryResultCachedVoice` — see the [official definition](https://core.telegram.org/bots/api#inlinequeryresultcachedvoice).
 /// Represents a link to a voice message stored on the Telegram servers. By default, this voice
 /// message will be sent by the user. Alternatively, you can use input_message_content to send a
 /// message with the specified content instead of the voice message.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InlineQueryResultCachedVoice {
     /// Type of the result, must be voice
     pub r#type: String,
@@ -2989,11 +4711,27 @@ pub struct InlineQueryResultCachedVoice {
     pub input_message_content: Option<InputMessageContent>,
 }
 
+impl Default for InlineQueryResultCachedVoice {
+    fn default() -> Self {
+        Self {
+            r#type: "voice".to_owned(),
+            id: Default::default(),
+            voice_file_id: Default::default(),
+            title: Default::default(),
+            caption: None,
+            parse_mode: None,
+            caption_entities: None,
+            reply_markup: None,
+            input_message_content: None,
+        }
+    }
+}
+
 /// `InlineQueryResultContact` — see the [official definition](https://core.telegram.org/bots/api#inlinequeryresultcontact).
 /// Represents a contact with a phone number. By default, this contact will be sent by the user.
 /// Alternatively, you can use input_message_content to send a message with the specified content
 /// instead of the contact.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InlineQueryResultContact {
     /// Type of the result, must be contact
     pub r#type: String,
@@ -3026,11 +4764,29 @@ pub struct InlineQueryResultContact {
     pub thumbnail_height: Option<i64>,
 }
 
+impl Default for InlineQueryResultContact {
+    fn default() -> Self {
+        Self {
+            r#type: "contact".to_owned(),
+            id: Default::default(),
+            phone_number: Default::default(),
+            first_name: Default::default(),
+            last_name: None,
+            vcard: None,
+            reply_markup: None,
+            input_message_content: None,
+            thumbnail_url: None,
+            thumbnail_width: None,
+            thumbnail_height: None,
+        }
+    }
+}
+
 /// `InlineQueryResultDocument` — see the [official definition](https://core.telegram.org/bots/api#inlinequeryresultdocument).
 /// Represents a link to a file. By default, this file will be sent by the user with an optional
 /// caption. Alternatively, you can use input_message_content to send a message with the specified
 /// content instead of the file. Currently, only .PDF and .ZIP files can be sent using this method.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InlineQueryResultDocument {
     /// Type of the result, must be document
     pub r#type: String,
@@ -3073,9 +4829,30 @@ pub struct InlineQueryResultDocument {
     pub thumbnail_height: Option<i64>,
 }
 
+impl Default for InlineQueryResultDocument {
+    fn default() -> Self {
+        Self {
+            r#type: "document".to_owned(),
+            id: Default::default(),
+            title: Default::default(),
+            caption: None,
+            parse_mode: None,
+            caption_entities: None,
+            document_url: Default::default(),
+            mime_type: Default::default(),
+            description: None,
+            reply_markup: None,
+            input_message_content: None,
+            thumbnail_url: None,
+            thumbnail_width: None,
+            thumbnail_height: None,
+        }
+    }
+}
+
 /// `InlineQueryResultGame` — see the [official definition](https://core.telegram.org/bots/api#inlinequeryresultgame).
 /// Represents a Game .
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InlineQueryResultGame {
     /// Type of the result, must be game
     pub r#type: String,
@@ -3088,11 +4865,22 @@ pub struct InlineQueryResultGame {
     pub reply_markup: Option<InlineKeyboardMarkup>,
 }
 
+impl Default for InlineQueryResultGame {
+    fn default() -> Self {
+        Self {
+            r#type: "game".to_owned(),
+            id: Default::default(),
+            game_short_name: Default::default(),
+            reply_markup: None,
+        }
+    }
+}
+
 /// `InlineQueryResultGif` — see the [official definition](https://core.telegram.org/bots/api#inlinequeryresultgif).
 /// Represents a link to an animated GIF file. By default, this animated GIF file will be sent by the
 /// user with optional caption. Alternatively, you can use input_message_content to send a message
 /// with the specified content instead of the animation.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InlineQueryResultGif {
     /// Type of the result, must be gif
     pub r#type: String,
@@ -3139,11 +4927,33 @@ pub struct InlineQueryResultGif {
     pub input_message_content: Option<InputMessageContent>,
 }
 
+impl Default for InlineQueryResultGif {
+    fn default() -> Self {
+        Self {
+            r#type: "gif".to_owned(),
+            id: Default::default(),
+            gif_url: Default::default(),
+            gif_width: None,
+            gif_height: None,
+            gif_duration: None,
+            thumbnail_url: Default::default(),
+            thumbnail_mime_type: None,
+            title: None,
+            caption: None,
+            parse_mode: None,
+            caption_entities: None,
+            show_caption_above_media: None,
+            reply_markup: None,
+            input_message_content: None,
+        }
+    }
+}
+
 /// `InlineQueryResultLocation` — see the [official definition](https://core.telegram.org/bots/api#inlinequeryresultlocation).
 /// Represents a location on a map. By default, the location will be sent by the user. Alternatively,
 /// you can use input_message_content to send a message with the specified content instead of the
 /// location.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InlineQueryResultLocation {
     /// Type of the result, must be location
     pub r#type: String,
@@ -3187,11 +4997,32 @@ pub struct InlineQueryResultLocation {
     pub thumbnail_height: Option<i64>,
 }
 
+impl Default for InlineQueryResultLocation {
+    fn default() -> Self {
+        Self {
+            r#type: "location".to_owned(),
+            id: Default::default(),
+            latitude: Default::default(),
+            longitude: Default::default(),
+            title: Default::default(),
+            horizontal_accuracy: None,
+            live_period: None,
+            heading: None,
+            proximity_alert_radius: None,
+            reply_markup: None,
+            input_message_content: None,
+            thumbnail_url: None,
+            thumbnail_width: None,
+            thumbnail_height: None,
+        }
+    }
+}
+
 /// `InlineQueryResultMpeg4Gif` — see the [official definition](https://core.telegram.org/bots/api#inlinequeryresultmpeg4gif).
 /// Represents a link to a video animation (H.264/MPEG-4 AVC video without sound). By default, this
 /// animated MPEG-4 file will be sent by the user with optional caption. Alternatively, you can use
 /// input_message_content to send a message with the specified content instead of the animation.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InlineQueryResultMpeg4Gif {
     /// Type of the result, must be mpeg4_gif
     pub r#type: String,
@@ -3238,11 +5069,33 @@ pub struct InlineQueryResultMpeg4Gif {
     pub input_message_content: Option<InputMessageContent>,
 }
 
+impl Default for InlineQueryResultMpeg4Gif {
+    fn default() -> Self {
+        Self {
+            r#type: "mpeg4_gif".to_owned(),
+            id: Default::default(),
+            mpeg4_url: Default::default(),
+            mpeg4_width: None,
+            mpeg4_height: None,
+            mpeg4_duration: None,
+            thumbnail_url: Default::default(),
+            thumbnail_mime_type: None,
+            title: None,
+            caption: None,
+            parse_mode: None,
+            caption_entities: None,
+            show_caption_above_media: None,
+            reply_markup: None,
+            input_message_content: None,
+        }
+    }
+}
+
 /// `InlineQueryResultPhoto` — see the [official definition](https://core.telegram.org/bots/api#inlinequeryresultphoto).
 /// Represents a link to a photo. By default, this photo will be sent by the user with optional
 /// caption. Alternatively, you can use input_message_content to send a message with the specified
 /// content instead of the photo.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InlineQueryResultPhoto {
     /// Type of the result, must be photo
     pub r#type: String,
@@ -3286,10 +5139,31 @@ pub struct InlineQueryResultPhoto {
     pub input_message_content: Option<InputMessageContent>,
 }
 
+impl Default for InlineQueryResultPhoto {
+    fn default() -> Self {
+        Self {
+            r#type: "photo".to_owned(),
+            id: Default::default(),
+            photo_url: Default::default(),
+            thumbnail_url: Default::default(),
+            photo_width: None,
+            photo_height: None,
+            title: None,
+            description: None,
+            caption: None,
+            parse_mode: None,
+            caption_entities: None,
+            show_caption_above_media: None,
+            reply_markup: None,
+            input_message_content: None,
+        }
+    }
+}
+
 /// `InlineQueryResultVenue` — see the [official definition](https://core.telegram.org/bots/api#inlinequeryresultvenue).
 /// Represents a venue. By default, the venue will be sent by the user. Alternatively, you can use
 /// input_message_content to send a message with the specified content instead of the venue.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InlineQueryResultVenue {
     /// Type of the result, must be venue
     pub r#type: String,
@@ -3333,11 +5207,33 @@ pub struct InlineQueryResultVenue {
     pub thumbnail_height: Option<i64>,
 }
 
+impl Default for InlineQueryResultVenue {
+    fn default() -> Self {
+        Self {
+            r#type: "venue".to_owned(),
+            id: Default::default(),
+            latitude: Default::default(),
+            longitude: Default::default(),
+            title: Default::default(),
+            address: Default::default(),
+            foursquare_id: None,
+            foursquare_type: None,
+            google_place_id: None,
+            google_place_type: None,
+            reply_markup: None,
+            input_message_content: None,
+            thumbnail_url: None,
+            thumbnail_width: None,
+            thumbnail_height: None,
+        }
+    }
+}
+
 /// `InlineQueryResultVideo` — see the [official definition](https://core.telegram.org/bots/api#inlinequeryresultvideo).
 /// Represents a link to a page containing an embedded video player or a video file. By default, this
 /// video file will be sent by the user with an optional caption. Alternatively, you can use
 /// input_message_content to send a message with the specified content instead of the video.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InlineQueryResultVideo {
     /// Type of the result, must be video
     pub r#type: String,
@@ -3386,11 +5282,34 @@ pub struct InlineQueryResultVideo {
     pub input_message_content: Option<InputMessageContent>,
 }
 
+impl Default for InlineQueryResultVideo {
+    fn default() -> Self {
+        Self {
+            r#type: "video".to_owned(),
+            id: Default::default(),
+            video_url: Default::default(),
+            mime_type: Default::default(),
+            thumbnail_url: Default::default(),
+            title: Default::default(),
+            caption: None,
+            parse_mode: None,
+            caption_entities: None,
+            show_caption_above_media: None,
+            video_width: None,
+            video_height: None,
+            video_duration: None,
+            description: None,
+            reply_markup: None,
+            input_message_content: None,
+        }
+    }
+}
+
 /// `InlineQueryResultVoice` — see the [official definition](https://core.telegram.org/bots/api#inlinequeryresultvoice).
 /// Represents a link to a voice recording in an .OGG container encoded with OPUS. By default, this
 /// voice recording will be sent by the user. Alternatively, you can use input_message_content to send
 /// a message with the specified content instead of the the voice message.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InlineQueryResultVoice {
     /// Type of the result, must be voice
     pub r#type: String,
@@ -3420,6 +5339,23 @@ pub struct InlineQueryResultVoice {
     /// Optional . Content of the message to be sent instead of the voice recording
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub input_message_content: Option<InputMessageContent>,
+}
+
+impl Default for InlineQueryResultVoice {
+    fn default() -> Self {
+        Self {
+            r#type: "voice".to_owned(),
+            id: Default::default(),
+            voice_url: Default::default(),
+            title: Default::default(),
+            caption: None,
+            parse_mode: None,
+            caption_entities: None,
+            voice_duration: None,
+            reply_markup: None,
+            input_message_content: None,
+        }
+    }
 }
 
 /// `InlineQueryResultsButton` — see the [official definition](https://core.telegram.org/bots/api#inlinequeryresultsbutton).
@@ -3503,13 +5439,6 @@ pub struct InputContactMessageContent {
     /// Optional . Additional data about the contact in the form of a vCard , 0-2048 bytes
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub vcard: Option<String>,
-}
-
-/// `InputFile` — see the [official definition](https://core.telegram.org/bots/api#inputfile).
-/// This object represents the contents of a file to be uploaded. Must be posted using
-/// multipart/form-data in the usual way that files are uploaded via the browser.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct InputFile {
 }
 
 /// `InputInvoiceMessageContent` — see the [official definition](https://core.telegram.org/bots/api#inputinvoicemessagecontent).
@@ -3621,7 +5550,7 @@ pub struct InputLocationMessageContent {
 
 /// `InputMediaAnimation` — see the [official definition](https://core.telegram.org/bots/api#inputmediaanimation).
 /// Represents an animation file (GIF or H.264/MPEG-4 AVC video without sound) to be sent.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InputMediaAnimation {
     /// Type of the media, must be animation
     pub r#type: String,
@@ -3666,9 +5595,27 @@ pub struct InputMediaAnimation {
     pub has_spoiler: Option<bool>,
 }
 
+impl Default for InputMediaAnimation {
+    fn default() -> Self {
+        Self {
+            r#type: "animation".to_owned(),
+            media: Default::default(),
+            thumbnail: None,
+            caption: None,
+            parse_mode: None,
+            caption_entities: None,
+            show_caption_above_media: None,
+            width: None,
+            height: None,
+            duration: None,
+            has_spoiler: None,
+        }
+    }
+}
+
 /// `InputMediaAudio` — see the [official definition](https://core.telegram.org/bots/api#inputmediaaudio).
 /// Represents an audio file to be treated as music to be sent.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InputMediaAudio {
     /// Type of the media, must be audio
     pub r#type: String,
@@ -3707,9 +5654,25 @@ pub struct InputMediaAudio {
     pub title: Option<String>,
 }
 
+impl Default for InputMediaAudio {
+    fn default() -> Self {
+        Self {
+            r#type: "audio".to_owned(),
+            media: Default::default(),
+            thumbnail: None,
+            caption: None,
+            parse_mode: None,
+            caption_entities: None,
+            duration: None,
+            performer: None,
+            title: None,
+        }
+    }
+}
+
 /// `InputMediaDocument` — see the [official definition](https://core.telegram.org/bots/api#inputmediadocument).
 /// Represents a general file to be sent.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InputMediaDocument {
     /// Type of the media, must be document
     pub r#type: String,
@@ -3743,9 +5706,23 @@ pub struct InputMediaDocument {
     pub disable_content_type_detection: Option<bool>,
 }
 
+impl Default for InputMediaDocument {
+    fn default() -> Self {
+        Self {
+            r#type: "document".to_owned(),
+            media: Default::default(),
+            thumbnail: None,
+            caption: None,
+            parse_mode: None,
+            caption_entities: None,
+            disable_content_type_detection: None,
+        }
+    }
+}
+
 /// `InputMediaLink` — see the [official definition](https://core.telegram.org/bots/api#inputmedialink).
 /// Represents an HTTP link to be sent.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InputMediaLink {
     /// Type of the media, must be link
     pub r#type: String,
@@ -3753,9 +5730,18 @@ pub struct InputMediaLink {
     pub url: String,
 }
 
+impl Default for InputMediaLink {
+    fn default() -> Self {
+        Self {
+            r#type: "link".to_owned(),
+            url: Default::default(),
+        }
+    }
+}
+
 /// `InputMediaLivePhoto` — see the [official definition](https://core.telegram.org/bots/api#inputmedialivephoto).
 /// Represents a live photo to be sent.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InputMediaLivePhoto {
     /// Type of the media, must be live_photo
     pub r#type: String,
@@ -3788,9 +5774,24 @@ pub struct InputMediaLivePhoto {
     pub has_spoiler: Option<bool>,
 }
 
+impl Default for InputMediaLivePhoto {
+    fn default() -> Self {
+        Self {
+            r#type: "live_photo".to_owned(),
+            media: Default::default(),
+            photo: Default::default(),
+            caption: None,
+            parse_mode: None,
+            caption_entities: None,
+            show_caption_above_media: None,
+            has_spoiler: None,
+        }
+    }
+}
+
 /// `InputMediaLocation` — see the [official definition](https://core.telegram.org/bots/api#inputmedialocation).
 /// Represents a location to be sent.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InputMediaLocation {
     /// Type of the media, must be location
     pub r#type: String,
@@ -3803,9 +5804,20 @@ pub struct InputMediaLocation {
     pub horizontal_accuracy: Option<f64>,
 }
 
+impl Default for InputMediaLocation {
+    fn default() -> Self {
+        Self {
+            r#type: "location".to_owned(),
+            latitude: Default::default(),
+            longitude: Default::default(),
+            horizontal_accuracy: None,
+        }
+    }
+}
+
 /// `InputMediaPhoto` — see the [official definition](https://core.telegram.org/bots/api#inputmediaphoto).
 /// Represents a photo to be sent.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InputMediaPhoto {
     /// Type of the media, must be photo
     pub r#type: String,
@@ -3833,9 +5845,23 @@ pub struct InputMediaPhoto {
     pub has_spoiler: Option<bool>,
 }
 
+impl Default for InputMediaPhoto {
+    fn default() -> Self {
+        Self {
+            r#type: "photo".to_owned(),
+            media: Default::default(),
+            caption: None,
+            parse_mode: None,
+            caption_entities: None,
+            show_caption_above_media: None,
+            has_spoiler: None,
+        }
+    }
+}
+
 /// `InputMediaSticker` — see the [official definition](https://core.telegram.org/bots/api#inputmediasticker).
 /// Represents a sticker file to be sent.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InputMediaSticker {
     /// Type of the media, must be sticker
     pub r#type: String,
@@ -3849,9 +5875,19 @@ pub struct InputMediaSticker {
     pub emoji: Option<String>,
 }
 
+impl Default for InputMediaSticker {
+    fn default() -> Self {
+        Self {
+            r#type: "sticker".to_owned(),
+            media: Default::default(),
+            emoji: None,
+        }
+    }
+}
+
 /// `InputMediaVenue` — see the [official definition](https://core.telegram.org/bots/api#inputmediavenue).
 /// Represents a venue to be sent.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InputMediaVenue {
     /// Type of the media, must be venue
     pub r#type: String,
@@ -3878,9 +5914,25 @@ pub struct InputMediaVenue {
     pub google_place_type: Option<String>,
 }
 
+impl Default for InputMediaVenue {
+    fn default() -> Self {
+        Self {
+            r#type: "venue".to_owned(),
+            latitude: Default::default(),
+            longitude: Default::default(),
+            title: Default::default(),
+            address: Default::default(),
+            foursquare_id: None,
+            foursquare_type: None,
+            google_place_id: None,
+            google_place_type: None,
+        }
+    }
+}
+
 /// `InputMediaVideo` — see the [official definition](https://core.telegram.org/bots/api#inputmediavideo).
 /// Represents a video to be sent.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InputMediaVideo {
     /// Type of the media, must be video
     pub r#type: String,
@@ -3937,9 +5989,30 @@ pub struct InputMediaVideo {
     pub has_spoiler: Option<bool>,
 }
 
+impl Default for InputMediaVideo {
+    fn default() -> Self {
+        Self {
+            r#type: "video".to_owned(),
+            media: Default::default(),
+            thumbnail: None,
+            cover: None,
+            start_timestamp: None,
+            caption: None,
+            parse_mode: None,
+            caption_entities: None,
+            show_caption_above_media: None,
+            width: None,
+            height: None,
+            duration: None,
+            supports_streaming: None,
+            has_spoiler: None,
+        }
+    }
+}
+
 /// `InputMediaVoiceNote` — see the [official definition](https://core.telegram.org/bots/api#inputmediavoicenote).
 /// Represents a voice message file to be sent.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InputMediaVoiceNote {
     /// Type of the media, must be voice_note
     pub r#type: String,
@@ -3964,9 +6037,22 @@ pub struct InputMediaVoiceNote {
     pub duration: Option<i64>,
 }
 
+impl Default for InputMediaVoiceNote {
+    fn default() -> Self {
+        Self {
+            r#type: "voice_note".to_owned(),
+            media: Default::default(),
+            caption: None,
+            parse_mode: None,
+            caption_entities: None,
+            duration: None,
+        }
+    }
+}
+
 /// `InputPaidMediaLivePhoto` — see the [official definition](https://core.telegram.org/bots/api#inputpaidmedialivephoto).
 /// The paid media to send is a live photo.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InputPaidMediaLivePhoto {
     /// Type of the media, must be live_photo
     pub r#type: String,
@@ -3982,9 +6068,19 @@ pub struct InputPaidMediaLivePhoto {
     pub photo: String,
 }
 
+impl Default for InputPaidMediaLivePhoto {
+    fn default() -> Self {
+        Self {
+            r#type: "live_photo".to_owned(),
+            media: Default::default(),
+            photo: Default::default(),
+        }
+    }
+}
+
 /// `InputPaidMediaPhoto` — see the [official definition](https://core.telegram.org/bots/api#inputpaidmediaphoto).
 /// The paid media to send is a photo.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InputPaidMediaPhoto {
     /// Type of the media, must be photo
     pub r#type: String,
@@ -3995,9 +6091,18 @@ pub struct InputPaidMediaPhoto {
     pub media: String,
 }
 
+impl Default for InputPaidMediaPhoto {
+    fn default() -> Self {
+        Self {
+            r#type: "photo".to_owned(),
+            media: Default::default(),
+        }
+    }
+}
+
 /// `InputPaidMediaVideo` — see the [official definition](https://core.telegram.org/bots/api#inputpaidmediavideo).
 /// The paid media to send is a video.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InputPaidMediaVideo {
     /// Type of the media, must be video
     pub r#type: String,
@@ -4037,6 +6142,22 @@ pub struct InputPaidMediaVideo {
     pub supports_streaming: Option<bool>,
 }
 
+impl Default for InputPaidMediaVideo {
+    fn default() -> Self {
+        Self {
+            r#type: "video".to_owned(),
+            media: Default::default(),
+            thumbnail: None,
+            cover: None,
+            start_timestamp: None,
+            width: None,
+            height: None,
+            duration: None,
+            supports_streaming: None,
+        }
+    }
+}
+
 /// `InputPollOption` — see the [official definition](https://core.telegram.org/bots/api#inputpolloption).
 /// This object contains information about one answer option in a poll to be sent.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -4058,7 +6179,7 @@ pub struct InputPollOption {
 
 /// `InputProfilePhotoAnimated` — see the [official definition](https://core.telegram.org/bots/api#inputprofilephotoanimated).
 /// An animated profile photo in the MPEG4 format.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InputProfilePhotoAnimated {
     /// Type of the profile photo, must be animated
     pub r#type: String,
@@ -4072,9 +6193,19 @@ pub struct InputProfilePhotoAnimated {
     pub main_frame_timestamp: Option<f64>,
 }
 
+impl Default for InputProfilePhotoAnimated {
+    fn default() -> Self {
+        Self {
+            r#type: "animated".to_owned(),
+            animation: Default::default(),
+            main_frame_timestamp: None,
+        }
+    }
+}
+
 /// `InputProfilePhotoStatic` — see the [official definition](https://core.telegram.org/bots/api#inputprofilephotostatic).
 /// A static profile photo in the .JPG format.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InputProfilePhotoStatic {
     /// Type of the profile photo, must be static
     pub r#type: String,
@@ -4084,9 +6215,18 @@ pub struct InputProfilePhotoStatic {
     pub photo: String,
 }
 
+impl Default for InputProfilePhotoStatic {
+    fn default() -> Self {
+        Self {
+            r#type: "static".to_owned(),
+            photo: Default::default(),
+        }
+    }
+}
+
 /// `InputRichBlockAnchor` — see the [official definition](https://core.telegram.org/bots/api#inputrichblockanchor).
 /// A block with an anchor, corresponding to the HTML tag <a> with the attribute name .
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InputRichBlockAnchor {
     /// Type of the block, always “anchor”
     pub r#type: String,
@@ -4094,9 +6234,18 @@ pub struct InputRichBlockAnchor {
     pub name: String,
 }
 
+impl Default for InputRichBlockAnchor {
+    fn default() -> Self {
+        Self {
+            r#type: "anchor".to_owned(),
+            name: Default::default(),
+        }
+    }
+}
+
 /// `InputRichBlockAnimation` — see the [official definition](https://core.telegram.org/bots/api#inputrichblockanimation).
 /// A block with an animation, corresponding to the HTML tag <video> .
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InputRichBlockAnimation {
     /// Type of the block, always “animation”
     pub r#type: String,
@@ -4107,9 +6256,19 @@ pub struct InputRichBlockAnimation {
     pub caption: Option<RichBlockCaption>,
 }
 
+impl Default for InputRichBlockAnimation {
+    fn default() -> Self {
+        Self {
+            r#type: "animation".to_owned(),
+            animation: Default::default(),
+            caption: None,
+        }
+    }
+}
+
 /// `InputRichBlockAudio` — see the [official definition](https://core.telegram.org/bots/api#inputrichblockaudio).
 /// A block with a music file, corresponding to the HTML tag <audio> .
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InputRichBlockAudio {
     /// Type of the block, always “audio”
     pub r#type: String,
@@ -4120,9 +6279,19 @@ pub struct InputRichBlockAudio {
     pub caption: Option<RichBlockCaption>,
 }
 
+impl Default for InputRichBlockAudio {
+    fn default() -> Self {
+        Self {
+            r#type: "audio".to_owned(),
+            audio: Default::default(),
+            caption: None,
+        }
+    }
+}
+
 /// `InputRichBlockBlockQuotation` — see the [official definition](https://core.telegram.org/bots/api#inputrichblockblockquotation).
 /// A block quotation, corresponding to the HTML tag <blockquote> .
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InputRichBlockBlockQuotation {
     /// Type of the block, always “blockquote”
     pub r#type: String,
@@ -4133,10 +6302,20 @@ pub struct InputRichBlockBlockQuotation {
     pub credit: Option<RichText>,
 }
 
+impl Default for InputRichBlockBlockQuotation {
+    fn default() -> Self {
+        Self {
+            r#type: "blockquote".to_owned(),
+            blocks: Default::default(),
+            credit: None,
+        }
+    }
+}
+
 /// `InputRichBlockButtons` — see the [official definition](https://core.telegram.org/bots/api#inputrichblockbuttons).
 /// A block containing a list of buttons that are shown in one row, corresponding to the custom HTML
 /// tag <tg-button-row> .
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InputRichBlockButtons {
     /// Type of the block, always “buttons”
     pub r#type: String,
@@ -4148,9 +6327,19 @@ pub struct InputRichBlockButtons {
     pub align: Option<String>,
 }
 
+impl Default for InputRichBlockButtons {
+    fn default() -> Self {
+        Self {
+            r#type: "buttons".to_owned(),
+            buttons: Default::default(),
+            align: None,
+        }
+    }
+}
+
 /// `InputRichBlockCollage` — see the [official definition](https://core.telegram.org/bots/api#inputrichblockcollage).
 /// A collage, corresponding to the custom HTML tag <tg-collage> .
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InputRichBlockCollage {
     /// Type of the block, always “collage”
     pub r#type: String,
@@ -4159,6 +6348,16 @@ pub struct InputRichBlockCollage {
     /// Optional . Caption of the block
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub caption: Option<RichBlockCaption>,
+}
+
+impl Default for InputRichBlockCollage {
+    fn default() -> Self {
+        Self {
+            r#type: "collage".to_owned(),
+            blocks: Default::default(),
+            caption: None,
+        }
+    }
 }
 
 /// `InputRichBlockDetails` — see the [official definition](https://core.telegram.org/bots/api#inputrichblockdetails).
@@ -4178,15 +6377,23 @@ pub struct InputRichBlockDetails {
 
 /// `InputRichBlockDivider` — see the [official definition](https://core.telegram.org/bots/api#inputrichblockdivider).
 /// A divider, corresponding to the HTML tag <hr/> .
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InputRichBlockDivider {
     /// Type of the block, always “divider”
     pub r#type: String,
 }
 
+impl Default for InputRichBlockDivider {
+    fn default() -> Self {
+        Self {
+            r#type: "divider".to_owned(),
+        }
+    }
+}
+
 /// `InputRichBlockDocument` — see the [official definition](https://core.telegram.org/bots/api#inputrichblockdocument).
 /// A block with a general file, corresponding to the custom HTML tag <tg-document> .
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InputRichBlockDocument {
     /// Type of the block, always “document”
     pub r#type: String,
@@ -4195,6 +6402,16 @@ pub struct InputRichBlockDocument {
     /// Optional . Caption of the block
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub caption: Option<RichBlockCaption>,
+}
+
+impl Default for InputRichBlockDocument {
+    fn default() -> Self {
+        Self {
+            r#type: "document".to_owned(),
+            document: Default::default(),
+            caption: None,
+        }
+    }
 }
 
 /// `InputRichBlockExpandableBlockQuotation` — see the [official definition](https://core.telegram.org/bots/api#inputrichblockexpandableblockquotation).
@@ -4222,12 +6439,21 @@ pub struct InputRichBlockFooter {
 
 /// `InputRichBlockList` — see the [official definition](https://core.telegram.org/bots/api#inputrichblocklist).
 /// A list of blocks, corresponding to the HTML tag <ul> or <ol> with multiple nested tags <li> .
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InputRichBlockList {
     /// Type of the block, always “list”
     pub r#type: String,
     /// Items of the list
     pub items: Vec<InputRichBlockListItem>,
+}
+
+impl Default for InputRichBlockList {
+    fn default() -> Self {
+        Self {
+            r#type: "list".to_owned(),
+            items: Default::default(),
+        }
+    }
 }
 
 /// `InputRichBlockListItem` — see the [official definition](https://core.telegram.org/bots/api#inputrichblocklistitem).
@@ -4255,7 +6481,7 @@ pub struct InputRichBlockListItem {
 /// `InputRichBlockMap` — see the [official definition](https://core.telegram.org/bots/api#inputrichblockmap).
 /// A block with a map, corresponding to the custom HTML tag <tg-map> . The map's width and height
 /// must not exceed 10000 in total. The width and height ratio must be at most 20.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InputRichBlockMap {
     /// Type of the block, always “map”
     pub r#type: String,
@@ -4275,15 +6501,37 @@ pub struct InputRichBlockMap {
     pub caption: Option<RichBlockCaption>,
 }
 
+impl Default for InputRichBlockMap {
+    fn default() -> Self {
+        Self {
+            r#type: "map".to_owned(),
+            location: Default::default(),
+            zoom: None,
+            width: None,
+            height: None,
+            caption: None,
+        }
+    }
+}
+
 /// `InputRichBlockMathematicalExpression` — see the [official definition](https://core.telegram.org/bots/api#inputrichblockmathematicalexpression).
 /// A block with a mathematical expression in LaTeX format, corresponding to the custom HTML tag
 /// <tg-math-block> .
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InputRichBlockMathematicalExpression {
     /// Type of the block, always “mathematical_expression”
     pub r#type: String,
     /// The mathematical expression in LaTeX format
     pub expression: String,
+}
+
+impl Default for InputRichBlockMathematicalExpression {
+    fn default() -> Self {
+        Self {
+            r#type: "mathematical_expression".to_owned(),
+            expression: Default::default(),
+        }
+    }
 }
 
 /// `InputRichBlockParagraph` — see the [official definition](https://core.telegram.org/bots/api#inputrichblockparagraph).
@@ -4298,7 +6546,7 @@ pub struct InputRichBlockParagraph {
 
 /// `InputRichBlockPhoto` — see the [official definition](https://core.telegram.org/bots/api#inputrichblockphoto).
 /// A block with a photo, corresponding to the HTML tag <img> .
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InputRichBlockPhoto {
     /// Type of the block, always “photo”
     pub r#type: String,
@@ -4307,6 +6555,16 @@ pub struct InputRichBlockPhoto {
     /// Optional . Caption of the block
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub caption: Option<RichBlockCaption>,
+}
+
+impl Default for InputRichBlockPhoto {
+    fn default() -> Self {
+        Self {
+            r#type: "photo".to_owned(),
+            photo: Default::default(),
+            caption: None,
+        }
+    }
 }
 
 /// `InputRichBlockPreformatted` — see the [official definition](https://core.telegram.org/bots/api#inputrichblockpreformatted).
@@ -4349,7 +6607,7 @@ pub struct InputRichBlockSectionHeading {
 
 /// `InputRichBlockSlideshow` — see the [official definition](https://core.telegram.org/bots/api#inputrichblockslideshow).
 /// A slideshow, corresponding to the custom HTML tag <tg-slideshow> .
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InputRichBlockSlideshow {
     /// Type of the block, always “slideshow”
     pub r#type: String,
@@ -4360,9 +6618,19 @@ pub struct InputRichBlockSlideshow {
     pub caption: Option<RichBlockCaption>,
 }
 
+impl Default for InputRichBlockSlideshow {
+    fn default() -> Self {
+        Self {
+            r#type: "slideshow".to_owned(),
+            blocks: Default::default(),
+            caption: None,
+        }
+    }
+}
+
 /// `InputRichBlockTable` — see the [official definition](https://core.telegram.org/bots/api#inputrichblocktable).
 /// A table, corresponding to the HTML tag <table> .
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InputRichBlockTable {
     /// Type of the block, always “table”
     pub r#type: String,
@@ -4382,6 +6650,19 @@ pub struct InputRichBlockTable {
     pub caption: Option<RichText>,
 }
 
+impl Default for InputRichBlockTable {
+    fn default() -> Self {
+        Self {
+            r#type: "table".to_owned(),
+            cells: Default::default(),
+            is_bordered: None,
+            is_striped: None,
+            is_compact: None,
+            caption: None,
+        }
+    }
+}
+
 /// `InputRichBlockThinking` — see the [official definition](https://core.telegram.org/bots/api#inputrichblockthinking).
 /// A block with a “Thinking…” placeholder, corresponding to the custom HTML tag <tg-thinking> . The
 /// block may be used only in sendRichMessageDraft , therefore it can't be received in messages. See
@@ -4398,7 +6679,7 @@ pub struct InputRichBlockThinking {
 
 /// `InputRichBlockVideo` — see the [official definition](https://core.telegram.org/bots/api#inputrichblockvideo).
 /// A block with a video, corresponding to the HTML tag <video> .
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InputRichBlockVideo {
     /// Type of the block, always “video”
     pub r#type: String,
@@ -4409,9 +6690,19 @@ pub struct InputRichBlockVideo {
     pub caption: Option<RichBlockCaption>,
 }
 
+impl Default for InputRichBlockVideo {
+    fn default() -> Self {
+        Self {
+            r#type: "video".to_owned(),
+            video: Default::default(),
+            caption: None,
+        }
+    }
+}
+
 /// `InputRichBlockVoiceNote` — see the [official definition](https://core.telegram.org/bots/api#inputrichblockvoicenote).
 /// A block with a voice note, corresponding to the HTML tag <audio> .
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InputRichBlockVoiceNote {
     /// Type of the block, always “voice_note”
     pub r#type: String,
@@ -4420,6 +6711,16 @@ pub struct InputRichBlockVoiceNote {
     /// Optional . Caption of the block
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub caption: Option<RichBlockCaption>,
+}
+
+impl Default for InputRichBlockVoiceNote {
+    fn default() -> Self {
+        Self {
+            r#type: "voice_note".to_owned(),
+            voice_note: Default::default(),
+            caption: None,
+        }
+    }
 }
 
 /// `InputRichMessage` — see the [official definition](https://core.telegram.org/bots/api#inputrichmessage).
@@ -4468,7 +6769,7 @@ pub struct InputRichMessageMedia {
     /// tg://audio?id= link. 1-64 characters, only A-Z , a-z , 0-9 , _ and - are allowed.
     pub id: String,
     /// The media to be sent. Everything except the media itself and its properties is ignored.
-    pub media: InputMedia,
+    pub media: InputMediaAnimationUnion,
 }
 
 /// `InputSticker` — see the [official definition](https://core.telegram.org/bots/api#inputsticker).
@@ -4497,7 +6798,7 @@ pub struct InputSticker {
 
 /// `InputStoryContentPhoto` — see the [official definition](https://core.telegram.org/bots/api#inputstorycontentphoto).
 /// Describes a photo to post as a story.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InputStoryContentPhoto {
     /// Type of the content, must be photo
     pub r#type: String,
@@ -4508,9 +6809,18 @@ pub struct InputStoryContentPhoto {
     pub photo: String,
 }
 
+impl Default for InputStoryContentPhoto {
+    fn default() -> Self {
+        Self {
+            r#type: "photo".to_owned(),
+            photo: Default::default(),
+        }
+    }
+}
+
 /// `InputStoryContentVideo` — see the [official definition](https://core.telegram.org/bots/api#inputstorycontentvideo).
 /// Describes a video to post as a story.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct InputStoryContentVideo {
     /// Type of the content, must be video
     pub r#type: String,
@@ -4530,6 +6840,18 @@ pub struct InputStoryContentVideo {
     /// Optional . Pass True if the video has no sound
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub is_animation: Option<bool>,
+}
+
+impl Default for InputStoryContentVideo {
+    fn default() -> Self {
+        Self {
+            r#type: "video".to_owned(),
+            video: Default::default(),
+            duration: None,
+            cover_frame_timestamp: None,
+            is_animation: None,
+        }
+    }
 }
 
 /// `InputTextMessageContent` — see the [official definition](https://core.telegram.org/bots/api#inputtextmessagecontent).
@@ -4934,23 +7256,39 @@ pub struct MaskPosition {
 
 /// `MenuButtonCommands` — see the [official definition](https://core.telegram.org/bots/api#menubuttoncommands).
 /// Represents a menu button, which opens the bot's list of commands.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct MenuButtonCommands {
     /// Type of the button, must be commands
     pub r#type: String,
 }
 
+impl Default for MenuButtonCommands {
+    fn default() -> Self {
+        Self {
+            r#type: "commands".to_owned(),
+        }
+    }
+}
+
 /// `MenuButtonDefault` — see the [official definition](https://core.telegram.org/bots/api#menubuttondefault).
 /// Describes that no specific value for the menu button was set.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct MenuButtonDefault {
     /// Type of the button, must be default
     pub r#type: String,
 }
 
+impl Default for MenuButtonDefault {
+    fn default() -> Self {
+        Self {
+            r#type: "default".to_owned(),
+        }
+    }
+}
+
 /// `MenuButtonWebApp` — see the [official definition](https://core.telegram.org/bots/api#menubuttonwebapp).
 /// Represents a menu button, which launches a Web App .
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct MenuButtonWebApp {
     /// Type of the button, must be web_app
     pub r#type: String,
@@ -4961,6 +7299,16 @@ pub struct MenuButtonWebApp {
     /// . Alternatively, a t.me link to a Web App of the bot can be specified in the object instead of the
     /// Web App's URL, in which case the Web App will be opened as if the user pressed the link.
     pub web_app: WebAppInfo,
+}
+
+impl Default for MenuButtonWebApp {
+    fn default() -> Self {
+        Self {
+            r#type: "web_app".to_owned(),
+            text: Default::default(),
+            web_app: Default::default(),
+        }
+    }
 }
 
 /// `Message` — see the [official definition](https://core.telegram.org/bots/api#message).
@@ -5458,7 +7806,7 @@ pub struct MessageId {
 
 /// `MessageOriginChannel` — see the [official definition](https://core.telegram.org/bots/api#messageoriginchannel).
 /// The message was originally sent to a channel chat.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct MessageOriginChannel {
     /// Type of the message origin, always “channel”
     pub r#type: String,
@@ -5473,9 +7821,21 @@ pub struct MessageOriginChannel {
     pub author_signature: Option<String>,
 }
 
+impl Default for MessageOriginChannel {
+    fn default() -> Self {
+        Self {
+            r#type: "channel".to_owned(),
+            date: Default::default(),
+            chat: Default::default(),
+            message_id: Default::default(),
+            author_signature: None,
+        }
+    }
+}
+
 /// `MessageOriginChat` — see the [official definition](https://core.telegram.org/bots/api#messageoriginchat).
 /// The message was originally sent on behalf of a chat to a group chat.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct MessageOriginChat {
     /// Type of the message origin, always “chat”
     pub r#type: String,
@@ -5489,9 +7849,20 @@ pub struct MessageOriginChat {
     pub author_signature: Option<String>,
 }
 
+impl Default for MessageOriginChat {
+    fn default() -> Self {
+        Self {
+            r#type: "chat".to_owned(),
+            date: Default::default(),
+            sender_chat: Default::default(),
+            author_signature: None,
+        }
+    }
+}
+
 /// `MessageOriginHiddenUser` — see the [official definition](https://core.telegram.org/bots/api#messageoriginhiddenuser).
 /// The message was originally sent by an unknown user.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct MessageOriginHiddenUser {
     /// Type of the message origin, always “hidden_user”
     pub r#type: String,
@@ -5501,9 +7872,19 @@ pub struct MessageOriginHiddenUser {
     pub sender_user_name: String,
 }
 
+impl Default for MessageOriginHiddenUser {
+    fn default() -> Self {
+        Self {
+            r#type: "hidden_user".to_owned(),
+            date: Default::default(),
+            sender_user_name: Default::default(),
+        }
+    }
+}
+
 /// `MessageOriginUser` — see the [official definition](https://core.telegram.org/bots/api#messageoriginuser).
 /// The message was originally sent by a known user.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct MessageOriginUser {
     /// Type of the message origin, always “user”
     pub r#type: String,
@@ -5511,6 +7892,16 @@ pub struct MessageOriginUser {
     pub date: i64,
     /// User that sent the message originally
     pub sender_user: User,
+}
+
+impl Default for MessageOriginUser {
+    fn default() -> Self {
+        Self {
+            r#type: "user".to_owned(),
+            date: Default::default(),
+            sender_user: Default::default(),
+        }
+    }
 }
 
 /// `MessageReactionCountUpdated` — see the [official definition](https://core.telegram.org/bots/api#messagereactioncountupdated).
@@ -5569,7 +7960,7 @@ pub struct OrderInfo {
 
 /// `OwnedGiftRegular` — see the [official definition](https://core.telegram.org/bots/api#ownedgiftregular).
 /// Describes a regular gift owned by a user or a chat.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct OwnedGiftRegular {
     /// Type of the gift, always “regular”
     pub r#type: String,
@@ -5623,9 +8014,31 @@ pub struct OwnedGiftRegular {
     pub unique_gift_number: Option<i64>,
 }
 
+impl Default for OwnedGiftRegular {
+    fn default() -> Self {
+        Self {
+            r#type: "regular".to_owned(),
+            gift: Default::default(),
+            owned_gift_id: None,
+            sender_user: None,
+            send_date: Default::default(),
+            text: None,
+            entities: None,
+            is_private: None,
+            is_saved: None,
+            can_be_upgraded: None,
+            was_refunded: None,
+            convert_star_count: None,
+            prepaid_upgrade_star_count: None,
+            is_upgrade_separate: None,
+            unique_gift_number: None,
+        }
+    }
+}
+
 /// `OwnedGiftUnique` — see the [official definition](https://core.telegram.org/bots/api#ownedgiftunique).
 /// Describes a unique gift received and owned by a user or a chat.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct OwnedGiftUnique {
     /// Type of the gift, always “unique”
     pub r#type: String,
@@ -5658,6 +8071,22 @@ pub struct OwnedGiftUnique {
     pub next_transfer_date: Option<i64>,
 }
 
+impl Default for OwnedGiftUnique {
+    fn default() -> Self {
+        Self {
+            r#type: "unique".to_owned(),
+            gift: Default::default(),
+            owned_gift_id: None,
+            sender_user: None,
+            send_date: Default::default(),
+            is_saved: None,
+            can_be_transferred: None,
+            transfer_star_count: None,
+            next_transfer_date: None,
+        }
+    }
+}
+
 /// `OwnedGifts` — see the [official definition](https://core.telegram.org/bots/api#ownedgifts).
 /// Contains the list of gifts received and owned by a user or a chat.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -5683,7 +8112,7 @@ pub struct PaidMediaInfo {
 
 /// `PaidMediaLivePhoto` — see the [official definition](https://core.telegram.org/bots/api#paidmedialivephoto).
 /// The paid media is a live photo .
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct PaidMediaLivePhoto {
     /// Type of the paid media, always “live_photo”
     pub r#type: String,
@@ -5691,9 +8120,18 @@ pub struct PaidMediaLivePhoto {
     pub live_photo: LivePhoto,
 }
 
+impl Default for PaidMediaLivePhoto {
+    fn default() -> Self {
+        Self {
+            r#type: "live_photo".to_owned(),
+            live_photo: Default::default(),
+        }
+    }
+}
+
 /// `PaidMediaPhoto` — see the [official definition](https://core.telegram.org/bots/api#paidmediaphoto).
 /// The paid media is a photo.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct PaidMediaPhoto {
     /// Type of the paid media, always “photo”
     pub r#type: String,
@@ -5701,9 +8139,18 @@ pub struct PaidMediaPhoto {
     pub photo: Vec<PhotoSize>,
 }
 
+impl Default for PaidMediaPhoto {
+    fn default() -> Self {
+        Self {
+            r#type: "photo".to_owned(),
+            photo: Default::default(),
+        }
+    }
+}
+
 /// `PaidMediaPreview` — see the [official definition](https://core.telegram.org/bots/api#paidmediapreview).
 /// The paid media isn't available before the payment.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct PaidMediaPreview {
     /// Type of the paid media, always “preview”
     pub r#type: String,
@@ -5718,6 +8165,17 @@ pub struct PaidMediaPreview {
     pub duration: Option<i64>,
 }
 
+impl Default for PaidMediaPreview {
+    fn default() -> Self {
+        Self {
+            r#type: "preview".to_owned(),
+            width: None,
+            height: None,
+            duration: None,
+        }
+    }
+}
+
 /// `PaidMediaPurchased` — see the [official definition](https://core.telegram.org/bots/api#paidmediapurchased).
 /// This object contains information about a paid media purchase.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -5730,12 +8188,21 @@ pub struct PaidMediaPurchased {
 
 /// `PaidMediaVideo` — see the [official definition](https://core.telegram.org/bots/api#paidmediavideo).
 /// The paid media is a video.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct PaidMediaVideo {
     /// Type of the paid media, always “video”
     pub r#type: String,
     /// The video
     pub video: Video,
+}
+
+impl Default for PaidMediaVideo {
+    fn default() -> Self {
+        Self {
+            r#type: "video".to_owned(),
+            video: Default::default(),
+        }
+    }
 }
 
 /// `PaidMessagePriceChanged` — see the [official definition](https://core.telegram.org/bots/api#paidmessagepricechanged).
@@ -5761,7 +8228,7 @@ pub struct PassportData {
 /// `PassportElementErrorDataField` — see the [official definition](https://core.telegram.org/bots/api#passportelementerrordatafield).
 /// Represents an issue in one of the data fields that was provided by the user. The error is
 /// considered resolved when the field's value changes.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct PassportElementErrorDataField {
     /// Error source, must be data
     pub source: String,
@@ -5776,10 +8243,22 @@ pub struct PassportElementErrorDataField {
     pub message: String,
 }
 
+impl Default for PassportElementErrorDataField {
+    fn default() -> Self {
+        Self {
+            source: "data".to_owned(),
+            r#type: Default::default(),
+            field_name: Default::default(),
+            data_hash: Default::default(),
+            message: Default::default(),
+        }
+    }
+}
+
 /// `PassportElementErrorFile` — see the [official definition](https://core.telegram.org/bots/api#passportelementerrorfile).
 /// Represents an issue with a document scan. The error is considered resolved when the file with the
 /// document scan changes.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct PassportElementErrorFile {
     /// Error source, must be file
     pub source: String,
@@ -5792,10 +8271,21 @@ pub struct PassportElementErrorFile {
     pub message: String,
 }
 
+impl Default for PassportElementErrorFile {
+    fn default() -> Self {
+        Self {
+            source: "file".to_owned(),
+            r#type: Default::default(),
+            file_hash: Default::default(),
+            message: Default::default(),
+        }
+    }
+}
+
 /// `PassportElementErrorFiles` — see the [official definition](https://core.telegram.org/bots/api#passportelementerrorfiles).
 /// Represents an issue with a list of scans. The error is considered resolved when the list of files
 /// containing the scans changes.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct PassportElementErrorFiles {
     /// Error source, must be files
     pub source: String,
@@ -5808,10 +8298,21 @@ pub struct PassportElementErrorFiles {
     pub message: String,
 }
 
+impl Default for PassportElementErrorFiles {
+    fn default() -> Self {
+        Self {
+            source: "files".to_owned(),
+            r#type: Default::default(),
+            file_hashes: Default::default(),
+            message: Default::default(),
+        }
+    }
+}
+
 /// `PassportElementErrorFrontSide` — see the [official definition](https://core.telegram.org/bots/api#passportelementerrorfrontside).
 /// Represents an issue with the front side of a document. The error is considered resolved when the
 /// file with the front side of the document changes.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct PassportElementErrorFrontSide {
     /// Error source, must be front_side
     pub source: String,
@@ -5824,10 +8325,21 @@ pub struct PassportElementErrorFrontSide {
     pub message: String,
 }
 
+impl Default for PassportElementErrorFrontSide {
+    fn default() -> Self {
+        Self {
+            source: "front_side".to_owned(),
+            r#type: Default::default(),
+            file_hash: Default::default(),
+            message: Default::default(),
+        }
+    }
+}
+
 /// `PassportElementErrorReverseSide` — see the [official definition](https://core.telegram.org/bots/api#passportelementerrorreverseside).
 /// Represents an issue with the reverse side of a document. The error is considered resolved when the
 /// file with reverse side of the document changes.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct PassportElementErrorReverseSide {
     /// Error source, must be reverse_side
     pub source: String,
@@ -5840,10 +8352,21 @@ pub struct PassportElementErrorReverseSide {
     pub message: String,
 }
 
+impl Default for PassportElementErrorReverseSide {
+    fn default() -> Self {
+        Self {
+            source: "reverse_side".to_owned(),
+            r#type: Default::default(),
+            file_hash: Default::default(),
+            message: Default::default(),
+        }
+    }
+}
+
 /// `PassportElementErrorSelfie` — see the [official definition](https://core.telegram.org/bots/api#passportelementerrorselfie).
 /// Represents an issue with the selfie with a document. The error is considered resolved when the
 /// file with the selfie changes.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct PassportElementErrorSelfie {
     /// Error source, must be selfie
     pub source: String,
@@ -5856,10 +8379,21 @@ pub struct PassportElementErrorSelfie {
     pub message: String,
 }
 
+impl Default for PassportElementErrorSelfie {
+    fn default() -> Self {
+        Self {
+            source: "selfie".to_owned(),
+            r#type: Default::default(),
+            file_hash: Default::default(),
+            message: Default::default(),
+        }
+    }
+}
+
 /// `PassportElementErrorTranslationFile` — see the [official definition](https://core.telegram.org/bots/api#passportelementerrortranslationfile).
 /// Represents an issue with one of the files that constitute the translation of a document. The error
 /// is considered resolved when the file changes.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct PassportElementErrorTranslationFile {
     /// Error source, must be translation_file
     pub source: String,
@@ -5873,10 +8407,21 @@ pub struct PassportElementErrorTranslationFile {
     pub message: String,
 }
 
+impl Default for PassportElementErrorTranslationFile {
+    fn default() -> Self {
+        Self {
+            source: "translation_file".to_owned(),
+            r#type: Default::default(),
+            file_hash: Default::default(),
+            message: Default::default(),
+        }
+    }
+}
+
 /// `PassportElementErrorTranslationFiles` — see the [official definition](https://core.telegram.org/bots/api#passportelementerrortranslationfiles).
 /// Represents an issue with the translated version of a document. The error is considered resolved
 /// when a file with the document translation change.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct PassportElementErrorTranslationFiles {
     /// Error source, must be translation_files
     pub source: String,
@@ -5890,10 +8435,21 @@ pub struct PassportElementErrorTranslationFiles {
     pub message: String,
 }
 
+impl Default for PassportElementErrorTranslationFiles {
+    fn default() -> Self {
+        Self {
+            source: "translation_files".to_owned(),
+            r#type: Default::default(),
+            file_hashes: Default::default(),
+            message: Default::default(),
+        }
+    }
+}
+
 /// `PassportElementErrorUnspecified` — see the [official definition](https://core.telegram.org/bots/api#passportelementerrorunspecified).
 /// Represents an issue in an unspecified place. The error is considered resolved when new data is
 /// added.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct PassportElementErrorUnspecified {
     /// Error source, must be unspecified
     pub source: String,
@@ -5903,6 +8459,17 @@ pub struct PassportElementErrorUnspecified {
     pub element_hash: String,
     /// Error message
     pub message: String,
+}
+
+impl Default for PassportElementErrorUnspecified {
+    fn default() -> Self {
+        Self {
+            source: "unspecified".to_owned(),
+            r#type: Default::default(),
+            element_hash: Default::default(),
+            message: Default::default(),
+        }
+    }
 }
 
 /// `PassportFile` — see the [official definition](https://core.telegram.org/bots/api#passportfile).
@@ -6198,7 +8765,7 @@ pub struct ReactionCount {
 
 /// `ReactionTypeCustomEmoji` — see the [official definition](https://core.telegram.org/bots/api#reactiontypecustomemoji).
 /// The reaction is based on a custom emoji.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ReactionTypeCustomEmoji {
     /// Type of the reaction, always “custom_emoji”
     pub r#type: String,
@@ -6206,9 +8773,18 @@ pub struct ReactionTypeCustomEmoji {
     pub custom_emoji_id: String,
 }
 
+impl Default for ReactionTypeCustomEmoji {
+    fn default() -> Self {
+        Self {
+            r#type: "custom_emoji".to_owned(),
+            custom_emoji_id: Default::default(),
+        }
+    }
+}
+
 /// `ReactionTypeEmoji` — see the [official definition](https://core.telegram.org/bots/api#reactiontypeemoji).
 /// The reaction is based on an emoji.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ReactionTypeEmoji {
     /// Type of the reaction, always “emoji”
     pub r#type: String,
@@ -6220,12 +8796,29 @@ pub struct ReactionTypeEmoji {
     pub emoji: String,
 }
 
+impl Default for ReactionTypeEmoji {
+    fn default() -> Self {
+        Self {
+            r#type: "emoji".to_owned(),
+            emoji: Default::default(),
+        }
+    }
+}
+
 /// `ReactionTypePaid` — see the [official definition](https://core.telegram.org/bots/api#reactiontypepaid).
 /// The reaction is paid.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ReactionTypePaid {
     /// Type of the reaction, always “paid”
     pub r#type: String,
+}
+
+impl Default for ReactionTypePaid {
+    fn default() -> Self {
+        Self {
+            r#type: "paid".to_owned(),
+        }
+    }
 }
 
 /// `RefundedPayment` — see the [official definition](https://core.telegram.org/bots/api#refundedpayment).
@@ -6302,10 +8895,11 @@ pub struct ReplyKeyboardRemove {
     /// ReplyKeyboardMarkup )
     pub remove_keyboard: bool,
     /// Optional . Use this parameter if you want to remove the keyboard for specific users only. Targets:
-    /// 1) users that are @mentioned in the text of the Message object; 2) if the bot's message is a reply
-    /// to a message in the same chat and forum topic, sender of the original message. Example: A user
-    /// votes in a poll, bot returns confirmation message in reply to the vote and removes the keyboard
-    /// for that user, while still showing the keyboard with poll options to users who haven't voted yet.
+    /// 1\) users that are @mentioned in the text of the Message object; 2) if the bot's message is a
+    /// reply to a message in the same chat and forum topic, sender of the original message. Example: A
+    /// user votes in a poll, bot returns confirmation message in reply to the vote and removes the
+    /// keyboard for that user, while still showing the keyboard with poll options to users who haven't
+    /// voted yet.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub selective: Option<bool>,
 }
@@ -6376,23 +8970,39 @@ pub struct ResponseParameters {
 
 /// `RevenueWithdrawalStateFailed` — see the [official definition](https://core.telegram.org/bots/api#revenuewithdrawalstatefailed).
 /// The withdrawal failed and the transaction was refunded.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RevenueWithdrawalStateFailed {
     /// Type of the state, always “failed”
     pub r#type: String,
 }
 
+impl Default for RevenueWithdrawalStateFailed {
+    fn default() -> Self {
+        Self {
+            r#type: "failed".to_owned(),
+        }
+    }
+}
+
 /// `RevenueWithdrawalStatePending` — see the [official definition](https://core.telegram.org/bots/api#revenuewithdrawalstatepending).
 /// The withdrawal is in progress.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RevenueWithdrawalStatePending {
     /// Type of the state, always “pending”
     pub r#type: String,
 }
 
+impl Default for RevenueWithdrawalStatePending {
+    fn default() -> Self {
+        Self {
+            r#type: "pending".to_owned(),
+        }
+    }
+}
+
 /// `RevenueWithdrawalStateSucceeded` — see the [official definition](https://core.telegram.org/bots/api#revenuewithdrawalstatesucceeded).
 /// The withdrawal succeeded.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RevenueWithdrawalStateSucceeded {
     /// Type of the state, always “succeeded”
     pub r#type: String,
@@ -6402,9 +9012,19 @@ pub struct RevenueWithdrawalStateSucceeded {
     pub url: String,
 }
 
+impl Default for RevenueWithdrawalStateSucceeded {
+    fn default() -> Self {
+        Self {
+            r#type: "succeeded".to_owned(),
+            date: Default::default(),
+            url: Default::default(),
+        }
+    }
+}
+
 /// `RichBlockAnchor` — see the [official definition](https://core.telegram.org/bots/api#richblockanchor).
 /// A block with an anchor, corresponding to the HTML tag <a> with the attribute name .
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RichBlockAnchor {
     /// Type of the block, always “anchor”
     pub r#type: String,
@@ -6412,9 +9032,18 @@ pub struct RichBlockAnchor {
     pub name: String,
 }
 
+impl Default for RichBlockAnchor {
+    fn default() -> Self {
+        Self {
+            r#type: "anchor".to_owned(),
+            name: Default::default(),
+        }
+    }
+}
+
 /// `RichBlockAnimation` — see the [official definition](https://core.telegram.org/bots/api#richblockanimation).
 /// A block with an animation, corresponding to the HTML tag <video> .
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RichBlockAnimation {
     /// Type of the block, always “animation”
     pub r#type: String,
@@ -6428,9 +9057,20 @@ pub struct RichBlockAnimation {
     pub caption: Option<RichBlockCaption>,
 }
 
+impl Default for RichBlockAnimation {
+    fn default() -> Self {
+        Self {
+            r#type: "animation".to_owned(),
+            animation: Default::default(),
+            has_spoiler: None,
+            caption: None,
+        }
+    }
+}
+
 /// `RichBlockAudio` — see the [official definition](https://core.telegram.org/bots/api#richblockaudio).
 /// A block with a music file, corresponding to the HTML tag <audio> .
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RichBlockAudio {
     /// Type of the block, always “audio”
     pub r#type: String,
@@ -6441,9 +9081,19 @@ pub struct RichBlockAudio {
     pub caption: Option<RichBlockCaption>,
 }
 
+impl Default for RichBlockAudio {
+    fn default() -> Self {
+        Self {
+            r#type: "audio".to_owned(),
+            audio: Default::default(),
+            caption: None,
+        }
+    }
+}
+
 /// `RichBlockBlockQuotation` — see the [official definition](https://core.telegram.org/bots/api#richblockblockquotation).
 /// A block quotation, corresponding to the HTML tag <blockquote> .
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RichBlockBlockQuotation {
     /// Type of the block, always “blockquote”
     pub r#type: String,
@@ -6454,10 +9104,20 @@ pub struct RichBlockBlockQuotation {
     pub credit: Option<RichText>,
 }
 
+impl Default for RichBlockBlockQuotation {
+    fn default() -> Self {
+        Self {
+            r#type: "blockquote".to_owned(),
+            blocks: Default::default(),
+            credit: None,
+        }
+    }
+}
+
 /// `RichBlockButtons` — see the [official definition](https://core.telegram.org/bots/api#richblockbuttons).
 /// A block containing a list of buttons that are shown in one row, corresponding to the custom HTML
 /// tag <tg-button-row> .
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RichBlockButtons {
     /// Type of the block, always “buttons”
     pub r#type: String,
@@ -6467,6 +9127,16 @@ pub struct RichBlockButtons {
     /// “right”.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub align: Option<String>,
+}
+
+impl Default for RichBlockButtons {
+    fn default() -> Self {
+        Self {
+            r#type: "buttons".to_owned(),
+            buttons: Default::default(),
+            align: None,
+        }
+    }
 }
 
 /// `RichBlockCaption` — see the [official definition](https://core.telegram.org/bots/api#richblockcaption).
@@ -6482,7 +9152,7 @@ pub struct RichBlockCaption {
 
 /// `RichBlockCollage` — see the [official definition](https://core.telegram.org/bots/api#richblockcollage).
 /// A collage, corresponding to the custom HTML tag <tg-collage> .
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RichBlockCollage {
     /// Type of the block, always “collage”
     pub r#type: String,
@@ -6491,6 +9161,16 @@ pub struct RichBlockCollage {
     /// Optional . Caption of the block
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub caption: Option<RichBlockCaption>,
+}
+
+impl Default for RichBlockCollage {
+    fn default() -> Self {
+        Self {
+            r#type: "collage".to_owned(),
+            blocks: Default::default(),
+            caption: None,
+        }
+    }
 }
 
 /// `RichBlockDetails` — see the [official definition](https://core.telegram.org/bots/api#richblockdetails).
@@ -6510,15 +9190,23 @@ pub struct RichBlockDetails {
 
 /// `RichBlockDivider` — see the [official definition](https://core.telegram.org/bots/api#richblockdivider).
 /// A divider, corresponding to the HTML tag <hr/> .
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RichBlockDivider {
     /// Type of the block, always “divider”
     pub r#type: String,
 }
 
+impl Default for RichBlockDivider {
+    fn default() -> Self {
+        Self {
+            r#type: "divider".to_owned(),
+        }
+    }
+}
+
 /// `RichBlockDocument` — see the [official definition](https://core.telegram.org/bots/api#richblockdocument).
 /// A block with a general file, corresponding to the custom HTML tag <tg-document> .
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RichBlockDocument {
     /// Type of the block, always “document”
     pub r#type: String,
@@ -6527,6 +9215,16 @@ pub struct RichBlockDocument {
     /// Optional . Caption of the block
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub caption: Option<RichBlockCaption>,
+}
+
+impl Default for RichBlockDocument {
+    fn default() -> Self {
+        Self {
+            r#type: "document".to_owned(),
+            document: Default::default(),
+            caption: None,
+        }
+    }
 }
 
 /// `RichBlockExpandableBlockQuotation` — see the [official definition](https://core.telegram.org/bots/api#richblockexpandableblockquotation).
@@ -6554,12 +9252,21 @@ pub struct RichBlockFooter {
 
 /// `RichBlockList` — see the [official definition](https://core.telegram.org/bots/api#richblocklist).
 /// A list of blocks, corresponding to the HTML tag <ul> or <ol> with multiple nested tags <li> .
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RichBlockList {
     /// Type of the block, always “list”
     pub r#type: String,
     /// Items of the list
     pub items: Vec<RichBlockListItem>,
+}
+
+impl Default for RichBlockList {
+    fn default() -> Self {
+        Self {
+            r#type: "list".to_owned(),
+            items: Default::default(),
+        }
+    }
 }
 
 /// `RichBlockListItem` — see the [official definition](https://core.telegram.org/bots/api#richblocklistitem).
@@ -6588,7 +9295,7 @@ pub struct RichBlockListItem {
 
 /// `RichBlockMap` — see the [official definition](https://core.telegram.org/bots/api#richblockmap).
 /// A block with a map, corresponding to the custom HTML tag <tg-map> .
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RichBlockMap {
     /// Type of the block, always “map”
     pub r#type: String,
@@ -6605,15 +9312,37 @@ pub struct RichBlockMap {
     pub caption: Option<RichBlockCaption>,
 }
 
+impl Default for RichBlockMap {
+    fn default() -> Self {
+        Self {
+            r#type: "map".to_owned(),
+            location: Default::default(),
+            zoom: Default::default(),
+            width: Default::default(),
+            height: Default::default(),
+            caption: None,
+        }
+    }
+}
+
 /// `RichBlockMathematicalExpression` — see the [official definition](https://core.telegram.org/bots/api#richblockmathematicalexpression).
 /// A block with a mathematical expression in LaTeX format, corresponding to the custom HTML tag
 /// <tg-math-block> .
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RichBlockMathematicalExpression {
     /// Type of the block, always “mathematical_expression”
     pub r#type: String,
     /// The mathematical expression in LaTeX format
     pub expression: String,
+}
+
+impl Default for RichBlockMathematicalExpression {
+    fn default() -> Self {
+        Self {
+            r#type: "mathematical_expression".to_owned(),
+            expression: Default::default(),
+        }
+    }
 }
 
 /// `RichBlockParagraph` — see the [official definition](https://core.telegram.org/bots/api#richblockparagraph).
@@ -6628,7 +9357,7 @@ pub struct RichBlockParagraph {
 
 /// `RichBlockPhoto` — see the [official definition](https://core.telegram.org/bots/api#richblockphoto).
 /// A block with a photo, corresponding to the HTML tag <img> .
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RichBlockPhoto {
     /// Type of the block, always “photo”
     pub r#type: String,
@@ -6640,6 +9369,17 @@ pub struct RichBlockPhoto {
     /// Optional . Caption of the block
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub caption: Option<RichBlockCaption>,
+}
+
+impl Default for RichBlockPhoto {
+    fn default() -> Self {
+        Self {
+            r#type: "photo".to_owned(),
+            photo: Default::default(),
+            has_spoiler: None,
+            caption: None,
+        }
+    }
 }
 
 /// `RichBlockPreformatted` — see the [official definition](https://core.telegram.org/bots/api#richblockpreformatted).
@@ -6682,7 +9422,7 @@ pub struct RichBlockSectionHeading {
 
 /// `RichBlockSlideshow` — see the [official definition](https://core.telegram.org/bots/api#richblockslideshow).
 /// A slideshow, corresponding to the custom HTML tag <tg-slideshow> .
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RichBlockSlideshow {
     /// Type of the block, always “slideshow”
     pub r#type: String,
@@ -6693,9 +9433,19 @@ pub struct RichBlockSlideshow {
     pub caption: Option<RichBlockCaption>,
 }
 
+impl Default for RichBlockSlideshow {
+    fn default() -> Self {
+        Self {
+            r#type: "slideshow".to_owned(),
+            blocks: Default::default(),
+            caption: None,
+        }
+    }
+}
+
 /// `RichBlockTable` — see the [official definition](https://core.telegram.org/bots/api#richblocktable).
 /// A table, corresponding to the HTML tag <table> .
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RichBlockTable {
     /// Type of the block, always “table”
     pub r#type: String,
@@ -6713,6 +9463,19 @@ pub struct RichBlockTable {
     /// Optional . Caption of the table
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub caption: Option<RichText>,
+}
+
+impl Default for RichBlockTable {
+    fn default() -> Self {
+        Self {
+            r#type: "table".to_owned(),
+            cells: Default::default(),
+            is_bordered: None,
+            is_striped: None,
+            is_compact: None,
+            caption: None,
+        }
+    }
 }
 
 /// `RichBlockTableCell` — see the [official definition](https://core.telegram.org/bots/api#richblocktablecell).
@@ -6753,7 +9516,7 @@ pub struct RichBlockThinking {
 
 /// `RichBlockVideo` — see the [official definition](https://core.telegram.org/bots/api#richblockvideo).
 /// A block with a video, corresponding to the HTML tag <video> .
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RichBlockVideo {
     /// Type of the block, always “video”
     pub r#type: String,
@@ -6767,9 +9530,20 @@ pub struct RichBlockVideo {
     pub caption: Option<RichBlockCaption>,
 }
 
+impl Default for RichBlockVideo {
+    fn default() -> Self {
+        Self {
+            r#type: "video".to_owned(),
+            video: Default::default(),
+            has_spoiler: None,
+            caption: None,
+        }
+    }
+}
+
 /// `RichBlockVoiceNote` — see the [official definition](https://core.telegram.org/bots/api#richblockvoicenote).
 /// A block with a voice note, corresponding to the HTML tag <audio> .
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RichBlockVoiceNote {
     /// Type of the block, always “voice_note”
     pub r#type: String,
@@ -6778,6 +9552,16 @@ pub struct RichBlockVoiceNote {
     /// Optional . Caption of the block
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub caption: Option<RichBlockCaption>,
+}
+
+impl Default for RichBlockVoiceNote {
+    fn default() -> Self {
+        Self {
+            r#type: "voice_note".to_owned(),
+            voice_note: Default::default(),
+            caption: None,
+        }
+    }
 }
 
 /// `RichMessage` — see the [official definition](https://core.telegram.org/bots/api#richmessage).
@@ -6851,12 +9635,21 @@ pub struct RichMessageButton {
 
 /// `RichTextAnchor` — see the [official definition](https://core.telegram.org/bots/api#richtextanchor).
 /// An anchor.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RichTextAnchor {
     /// Type of the rich text, always “anchor”
     pub r#type: String,
     /// The name of the anchor
     pub name: String,
+}
+
+impl Default for RichTextAnchor {
+    fn default() -> Self {
+        Self {
+            r#type: "anchor".to_owned(),
+            name: Default::default(),
+        }
+    }
 }
 
 /// `RichTextAnchorLink` — see the [official definition](https://core.telegram.org/bots/api#richtextanchorlink).
@@ -6939,7 +9732,7 @@ pub struct RichTextCode {
 
 /// `RichTextCustomEmoji` — see the [official definition](https://core.telegram.org/bots/api#richtextcustomemoji).
 /// A custom emoji.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RichTextCustomEmoji {
     /// Type of the rich text, always “custom_emoji”
     pub r#type: String,
@@ -6948,6 +9741,16 @@ pub struct RichTextCustomEmoji {
     pub custom_emoji_id: String,
     /// Alternative emoji for the custom emoji
     pub alternative_text: String,
+}
+
+impl Default for RichTextCustomEmoji {
+    fn default() -> Self {
+        Self {
+            r#type: "custom_emoji".to_owned(),
+            custom_emoji_id: Default::default(),
+            alternative_text: Default::default(),
+        }
+    }
 }
 
 /// `RichTextDateTime` — see the [official definition](https://core.telegram.org/bots/api#richtextdatetime).
@@ -7011,12 +9814,21 @@ pub struct RichTextMarked {
 
 /// `RichTextMathematicalExpression` — see the [official definition](https://core.telegram.org/bots/api#richtextmathematicalexpression).
 /// A mathematical expression.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RichTextMathematicalExpression {
     /// Type of the rich text, always “mathematical_expression”
     pub r#type: String,
     /// The expression in LaTeX format
     pub expression: String,
+}
+
+impl Default for RichTextMathematicalExpression {
+    fn default() -> Self {
+        Self {
+            r#type: "mathematical_expression".to_owned(),
+            expression: Default::default(),
+        }
+    }
 }
 
 /// `RichTextMention` — see the [official definition](https://core.telegram.org/bots/api#richtextmention).
@@ -7382,7 +10194,7 @@ pub struct StoryAreaPosition {
 /// `StoryAreaTypeLink` — see the [official definition](https://core.telegram.org/bots/api#storyareatypelink).
 /// Describes a story area pointing to an HTTP or tg:// link. Currently, a story can have up to 3 link
 /// areas.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct StoryAreaTypeLink {
     /// Type of the area, always “link”
     pub r#type: String,
@@ -7390,10 +10202,19 @@ pub struct StoryAreaTypeLink {
     pub url: String,
 }
 
+impl Default for StoryAreaTypeLink {
+    fn default() -> Self {
+        Self {
+            r#type: "link".to_owned(),
+            url: Default::default(),
+        }
+    }
+}
+
 /// `StoryAreaTypeLocation` — see the [official definition](https://core.telegram.org/bots/api#storyareatypelocation).
 /// Describes a story area pointing to a location. Currently, a story can have up to 10 location
 /// areas.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct StoryAreaTypeLocation {
     /// Type of the area, always “location”
     pub r#type: String,
@@ -7404,6 +10225,17 @@ pub struct StoryAreaTypeLocation {
     /// Optional . Address of the location
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub address: Option<LocationAddress>,
+}
+
+impl Default for StoryAreaTypeLocation {
+    fn default() -> Self {
+        Self {
+            r#type: "location".to_owned(),
+            latitude: Default::default(),
+            longitude: Default::default(),
+            address: None,
+        }
+    }
 }
 
 /// `StoryAreaTypeSuggestedReaction` — see the [official definition](https://core.telegram.org/bots/api#storyareatypesuggestedreaction).
@@ -7426,7 +10258,7 @@ pub struct StoryAreaTypeSuggestedReaction {
 /// `StoryAreaTypeUniqueGift` — see the [official definition](https://core.telegram.org/bots/api#storyareatypeuniquegift).
 /// Describes a story area pointing to a unique gift. Currently, a story can have at most 1 unique
 /// gift area.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct StoryAreaTypeUniqueGift {
     /// Type of the area, always “unique_gift”
     pub r#type: String,
@@ -7434,10 +10266,19 @@ pub struct StoryAreaTypeUniqueGift {
     pub name: String,
 }
 
+impl Default for StoryAreaTypeUniqueGift {
+    fn default() -> Self {
+        Self {
+            r#type: "unique_gift".to_owned(),
+            name: Default::default(),
+        }
+    }
+}
+
 /// `StoryAreaTypeWeather` — see the [official definition](https://core.telegram.org/bots/api#storyareatypeweather).
 /// Describes a story area containing weather information. Currently, a story can have up to 3 weather
 /// areas.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct StoryAreaTypeWeather {
     /// Type of the area, always “weather”
     pub r#type: String,
@@ -7447,6 +10288,17 @@ pub struct StoryAreaTypeWeather {
     pub emoji: String,
     /// A color of the area background in the ARGB format
     pub background_color: i64,
+}
+
+impl Default for StoryAreaTypeWeather {
+    fn default() -> Self {
+        Self {
+            r#type: "weather".to_owned(),
+            temperature: Default::default(),
+            emoji: Default::default(),
+            background_color: Default::default(),
+        }
+    }
 }
 
 /// `SuccessfulPayment` — see the [official definition](https://core.telegram.org/bots/api#successfulpayment).
@@ -7647,7 +10499,7 @@ pub struct TextQuote {
 /// `TransactionPartnerAffiliateProgram` — see the [official definition](https://core.telegram.org/bots/api#transactionpartneraffiliateprogram).
 /// Describes the affiliate program that issued the affiliate commission received via this
 /// transaction.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct TransactionPartnerAffiliateProgram {
     /// Type of the transaction partner, always “affiliate_program”
     pub r#type: String,
@@ -7659,9 +10511,19 @@ pub struct TransactionPartnerAffiliateProgram {
     pub commission_per_mille: i64,
 }
 
+impl Default for TransactionPartnerAffiliateProgram {
+    fn default() -> Self {
+        Self {
+            r#type: "affiliate_program".to_owned(),
+            sponsor_user: None,
+            commission_per_mille: Default::default(),
+        }
+    }
+}
+
 /// `TransactionPartnerChat` — see the [official definition](https://core.telegram.org/bots/api#transactionpartnerchat).
 /// Describes a transaction with a chat.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct TransactionPartnerChat {
     /// Type of the transaction partner, always “chat”
     pub r#type: String,
@@ -7672,9 +10534,19 @@ pub struct TransactionPartnerChat {
     pub gift: Option<Gift>,
 }
 
+impl Default for TransactionPartnerChat {
+    fn default() -> Self {
+        Self {
+            r#type: "chat".to_owned(),
+            chat: Default::default(),
+            gift: None,
+        }
+    }
+}
+
 /// `TransactionPartnerFragment` — see the [official definition](https://core.telegram.org/bots/api#transactionpartnerfragment).
 /// Describes a withdrawal transaction with Fragment.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct TransactionPartnerFragment {
     /// Type of the transaction partner, always “fragment”
     pub r#type: String,
@@ -7683,25 +10555,50 @@ pub struct TransactionPartnerFragment {
     pub withdrawal_state: Option<RevenueWithdrawalState>,
 }
 
+impl Default for TransactionPartnerFragment {
+    fn default() -> Self {
+        Self {
+            r#type: "fragment".to_owned(),
+            withdrawal_state: None,
+        }
+    }
+}
+
 /// `TransactionPartnerOther` — see the [official definition](https://core.telegram.org/bots/api#transactionpartnerother).
 /// Describes a transaction with an unknown source or recipient.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct TransactionPartnerOther {
     /// Type of the transaction partner, always “other”
     pub r#type: String,
 }
 
+impl Default for TransactionPartnerOther {
+    fn default() -> Self {
+        Self {
+            r#type: "other".to_owned(),
+        }
+    }
+}
+
 /// `TransactionPartnerTelegramAds` — see the [official definition](https://core.telegram.org/bots/api#transactionpartnertelegramads).
 /// Describes a withdrawal transaction to the Telegram Ads platform.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct TransactionPartnerTelegramAds {
     /// Type of the transaction partner, always “telegram_ads”
     pub r#type: String,
 }
 
+impl Default for TransactionPartnerTelegramAds {
+    fn default() -> Self {
+        Self {
+            r#type: "telegram_ads".to_owned(),
+        }
+    }
+}
+
 /// `TransactionPartnerTelegramApi` — see the [official definition](https://core.telegram.org/bots/api#transactionpartnertelegramapi).
 /// Describes a transaction with payment for paid broadcasting .
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct TransactionPartnerTelegramApi {
     /// Type of the transaction partner, always “telegram_api”
     pub r#type: String,
@@ -7709,9 +10606,18 @@ pub struct TransactionPartnerTelegramApi {
     pub request_count: i64,
 }
 
+impl Default for TransactionPartnerTelegramApi {
+    fn default() -> Self {
+        Self {
+            r#type: "telegram_api".to_owned(),
+            request_count: Default::default(),
+        }
+    }
+}
+
 /// `TransactionPartnerUser` — see the [official definition](https://core.telegram.org/bots/api#transactionpartneruser).
 /// Describes a transaction with a user.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct TransactionPartnerUser {
     /// Type of the transaction partner, always “user”
     pub r#type: String,
@@ -7749,6 +10655,23 @@ pub struct TransactionPartnerUser {
     /// “premium_purchase” transactions only
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub premium_subscription_duration: Option<i64>,
+}
+
+impl Default for TransactionPartnerUser {
+    fn default() -> Self {
+        Self {
+            r#type: "user".to_owned(),
+            transaction_type: Default::default(),
+            user: Default::default(),
+            affiliate: None,
+            invoice_payload: None,
+            subscription_period: None,
+            paid_media: None,
+            paid_media_payload: None,
+            gift: None,
+            premium_subscription_duration: None,
+        }
+    }
 }
 
 /// `UniqueGift` — see the [official definition](https://core.telegram.org/bots/api#uniquegift).
@@ -8240,8 +11163,7 @@ pub struct VideoChatScheduled {
 /// This object represents a service message about a video chat started in the chat. Currently holds
 /// no information.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct VideoChatStarted {
-}
+pub struct VideoChatStarted {}
 
 /// `VideoNote` — see the [official definition](https://core.telegram.org/bots/api#videonote).
 /// This object represents a video message .

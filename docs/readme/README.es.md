@@ -45,10 +45,12 @@ async fn main() -> Result<(), tgbot_rs::Error> {
 }
 ```
 
-Todos los envoltorios generados confluyen en [`Bot::call`], de modo que los
-reintentos/backoff y el mapeo de errores permanecen centralizados — las
-respuestas 429 se presentan como `Error::RateLimited` llevando el
-`retry_after` de Telegram.
+Todos los envoltorios generados confluyen en [`Bot::call`], de modo que el
+mapeo de errores permanece centralizado. La política de reintentos queda en
+manos del autor de la llamada: las respuestas 429 se presentan como
+`Error::RateLimited` llevando el `retry_after` de Telegram, y tú decides
+cuándo y cuántas veces reintentar (un futuro middleware de `tgbot-ext`
+ofrecerá una implementación lista para usar).
 
 ## Principios de diseño
 

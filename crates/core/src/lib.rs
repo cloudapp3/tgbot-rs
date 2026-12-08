@@ -15,14 +15,20 @@
 //!   dependency-light.
 //!
 //! ```no_run
-//! # use tgbot_rs::Bot;
+//! # #[cfg(feature = "http")]
+//! # #[allow(dead_code)]
 //! # async fn demo() -> Result<(), tgbot_rs::Error> {
+//! # use tgbot_rs::Bot;
 //! let bot = Bot::new("<BOT_TOKEN>")?;
 //! let me = bot.get_me(&Default::default()).await?;
 //! # let _ = me;
 //! # Ok(())
 //! # }
 //! ```
+//!
+//! The example above uses the built-in HTTPS transport (`http` feature);
+//! without it, build a [`Bot`] around your own [`Transport`] with
+//! [`Bot::with_transport`].
 
 pub mod chat_id;
 pub mod error;

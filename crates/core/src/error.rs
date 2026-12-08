@@ -17,6 +17,11 @@ pub enum Error {
     #[error("rate limited by telegram, retry_after = {retry_after:?}")]
     RateLimited { retry_after: Option<Duration> },
 
+    /// The request parameters could not be encoded as JSON (for example
+    /// `InputFile::Bytes` reaching a JSON-only transport).
+    #[error("failed to encode request parameters: {0}")]
+    Encode(String),
+
     /// The response body could not be parsed as a Telegram envelope.
     #[error("failed to decode telegram response: {0}")]
     Decode(String),
@@ -48,5 +53,11 @@ mod tests {
             description: "chat not found".into(),
         };
         assert_eq!(api.retry_after(), None);
+    }
+
+    #[test]
+    fn encode_error_is_distinct_from_decode() {
+        let err = Error::Encode("InputFile::Bytes must be uploaded as multipart".into());
+        assert!(err.to_string().contains("encode request parameters"));
     }
 }

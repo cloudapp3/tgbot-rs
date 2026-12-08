@@ -1,5 +1,5 @@
-//! Codec hot-path microbenchmarks: envelope decoding, untagged unions,
-//! and params serialization. Run with `cargo bench -p tgbot-rs`.
+//! Codec hot-path microbenchmarks: envelope decoding, discriminated unions,
+//! and single-pass params serialization. Run with `cargo bench -p tgbot-rs`.
 //!
 //! The envelope struct mirrors `unwrap_envelope` in `src/bot.rs` (kept
 //! private there), so the numbers reflect the real `Bot::call` decode path.
@@ -9,9 +9,10 @@ use std::hint::black_box;
 use criterion::{Criterion, Throughput, criterion_group, criterion_main};
 use serde::Deserialize;
 use tgbot_rs::methods::SendMessageParams;
+use tgbot_rs::transport::Call;
 use tgbot_rs::types::{MaybeInaccessibleMessage, Message};
 
-/// Realistic bot-facing reply: entities, reply chain, an untagged union
+/// Realistic bot-facing reply: entities, reply chain, a discriminated union
 /// (`pinned_message`), business metadata — 936 bytes on the wire.
 const MESSAGE_REPLY: &str = r#"{"ok":true,"result":{
   "message_id": 4242,
@@ -42,8 +43,7 @@ const MESSAGE_REPLY: &str = r#"{"ok":true,"result":{
   "business_connection_id": "bc-1"
 }}"#;
 
-/// The `pinned_message` payload alone: a small untagged `Message` or
-/// `InaccessibleMessage` union — the dominant per-value decode cost.
+/// The `pinned_message` payload alone: `Message` or `InaccessibleMessage`.
 const PINNED_MESSAGE: &str = r#"{
   "message_id": 4200,
   "date": 0,
@@ -86,12 +86,8 @@ fn bench_encode(c: &mut Criterion) {
         .disable_notification(true);
 
     c.bench_function("encode/send_message_params", |b| {
-        // Mirrors the transport path: Call::new builds a Value tree, reqwest's
-        // .json() then serializes it to string.
-        b.iter(|| {
-            let value = serde_json::to_value(black_box(&params)).unwrap();
-            serde_json::to_string(&value).unwrap()
-        })
+        // Mirrors the real transport path: single-pass UTF-8 JSON byte encoding.
+        b.iter(|| Call::new("sendMessage", black_box(&params)).unwrap())
     });
 }
 

@@ -2,7 +2,7 @@
 //!
 //! Expressions such as `"Integer or String"` or `"Array of PhotoSize"` are
 //! resolved against the IR type set; composite expressions become deduplicated
-//! untagged enums (`EnumDef`) collected in [`CodegenContext::enums`].
+//! union enums (`EnumDef`) collected in [`CodegenContext::enums`].
 
 use std::collections::{BTreeSet, HashMap};
 
@@ -18,16 +18,53 @@ const MARKUP_MEMBERS: [&str; 4] = [
     "ForceReply",
 ];
 
+/// Documented prose-only placeholder types hand-maintained in `crates/core`.
+pub const MANUAL_SUPPRESSED_TYPES: [&str; 1] = ["InputFile"];
+
 /// IR schema version this emitter understands.
 pub const SUPPORTED_IR_VERSION: u32 = 1;
+
+/// Deserialization strategy computed for a union enum from IR field metadata.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UnionDispatch {
+    /// Shape-disjoint `#[serde(untagged)]` (variants ordered so required-field
+    /// supersets precede subsets).
+    Untagged,
+    /// Common required string discriminator field (`"type"`, `"status"`,
+    /// `"source"`) carrying documented constant literals on every member.
+    StringTag {
+        field: String,
+        branches: Vec<TagBranch>,
+    },
+    /// Integer discriminator field where specific constant values route to
+    /// specialized members and all other values fall through to `fallback_member`
+    /// (e.g. `MaybeInaccessibleMessage` switching on `date == 0`).
+    IntFieldFallback {
+        field: String,
+        cases: Vec<(i64, String)>,
+        fallback_member: String,
+    },
+}
+
+/// One string-literal match arm in [`UnionDispatch::StringTag`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TagBranch {
+    pub tag_value: String,
+    /// Secondary `(distinguishing_required_field, member_type)` checks when
+    /// multiple members share `tag_value` (such as cached vs URL `InlineQueryResult`).
+    pub guards: Vec<(String, String)>,
+    pub fallback_member: String,
+}
 
 #[derive(Debug, Clone)]
 pub struct EnumDef {
     pub name: String,
-    /// Rust-side member references in declaration order (IR/doc order).
+    /// Rust-side member references in emit order.
     pub members: Vec<String>,
     /// Human note about provenance for the emitted comment.
     pub origin: &'static str,
+    /// Deserialization dispatch strategy computed after prepass.
+    pub dispatch: UnionDispatch,
 }
 
 pub struct CodegenContext {
@@ -38,21 +75,41 @@ pub struct CodegenContext {
     /// (owner type, field name) pairs sitting on a type-reference cycle;
     /// rendered with `Box` indirection so the owning struct stays finite.
     pub box_fields: BTreeSet<(String, String)>,
-    /// Fixpoint result: which structs can actually derive `Default`.
+    /// (enum name, member type) pairs whose payload estimate exceeds
+    /// [`VARIANT_BOX_THRESHOLD`]; rendered as `Variant(Box<T>)` so unions of
+    /// large structs (notably `Message`) do not blow up every embedder.
+    pub box_variants: BTreeSet<(String, String)>,
+    /// Fixpoint result: which structs can actually implement `Default`.
     struct_defaults: HashMap<String, bool>,
+    /// Constant required string tag values per struct `(raw_field_name, literal)`,
+    /// used to pre-populate valid wire tags in `Default` implementations.
+    pub struct_tag_defaults: HashMap<String, Vec<(String, String)>>,
+    /// Rendered field types per struct, reused by size estimation.
+    mapped_fields: HashMap<String, Vec<(bool, String)>>,
     pub warnings: Vec<String>,
 }
 
+/// Union variants whose estimated payload reaches this many bytes are boxed.
+/// Keeps the largest/smallest variant spread under clippy's 200-byte
+/// `large_enum_variant` threshold and shrinks every stack embedder.
+const VARIANT_BOX_THRESHOLD: u64 = 128;
+
 impl CodegenContext {
     pub fn new(known_types: impl IntoIterator<Item = String>) -> Self {
-        let known_types: BTreeSet<String> = known_types.into_iter().collect();
+        let mut known_types: BTreeSet<String> = known_types.into_iter().collect();
+        for manual in MANUAL_SUPPRESSED_TYPES {
+            known_types.remove(manual);
+        }
         let mut ctx = Self {
             taken_names: known_types.clone(),
             known_types,
             enums: Vec::new(),
             signatures: HashMap::new(),
             box_fields: BTreeSet::new(),
+            box_variants: BTreeSet::new(),
             struct_defaults: HashMap::new(),
+            struct_tag_defaults: HashMap::new(),
+            mapped_fields: HashMap::new(),
             warnings: Vec::new(),
         };
         // Semantic message-return composite appearing in several methods.
@@ -68,6 +125,7 @@ impl CodegenContext {
                 name: "MessageOrBool".into(),
                 members,
                 origin: "return expression",
+                dispatch: UnionDispatch::Untagged,
             });
         }
         ctx
@@ -94,11 +152,17 @@ impl CodegenContext {
             "Float" => "f64".into(),
             "Boolean" | "True" => "bool".into(),
             "String" => "String".into(),
+            "InputFile" => "crate::input_file::InputFile".into(),
             // Registered eagerly in [`CodegenContext::new`].
             "MessageOrBool" => "MessageOrBool".into(),
-            _ if self.known_types.contains(token) => token.into(),
+            _ if self.known_types.contains(token)
+                || self.enums.iter().any(|def| def.name == token) =>
+            {
+                token.into()
+            }
             other => {
-                let warning = format!("unresolved type token {other:?}; fell back to serde_json::Value");
+                let warning =
+                    format!("unresolved type token {other:?}; fell back to serde_json::Value");
                 if !self.warnings.contains(&warning) {
                     self.warnings.push(warning);
                 }
@@ -107,7 +171,7 @@ impl CodegenContext {
         }
     }
 
-    /// Get (or lazily register) an untagged enum covering these doc tokens.
+    /// Get (or lazily register) a union enum covering these doc tokens.
     pub fn enum_for(&mut self, doc_tokens: &[String], origin: &'static str) -> String {
         if doc_tokens == &CHAT_ID_MEMBERS.map(str::to_string)[..] {
             return "crate::chat_id::ChatId".into();
@@ -121,13 +185,25 @@ impl CodegenContext {
             return existing.clone();
         }
         if doc_tokens.len() == MARKUP_MEMBERS.len()
-            && MARKUP_MEMBERS.iter().all(|m| doc_tokens.iter().any(|t| t == m))
+            && MARKUP_MEMBERS
+                .iter()
+                .all(|m| doc_tokens.iter().any(|t| t == m))
         {
             let canonical = MARKUP_MEMBERS.map(str::to_string).to_vec();
             return self.ensure_named_enum("ReplyMarkup", &canonical, "documented union root");
         }
-        if !doc_tokens.is_empty() && doc_tokens.iter().all(|t| t.starts_with("InputMedia")) {
-            return self.ensure_named_enum("InputMedia", doc_tokens, "documented union root");
+        // Reuse an already-registered union when the exact same set of members
+        // appears in a different prose listing order, without conflating
+        // distinct subsets (such as `sendMediaGroup` vs `InputRichMessageMedia`).
+        let token_set: BTreeSet<&str> = doc_tokens.iter().map(String::as_str).collect();
+        if token_set.len() == doc_tokens.len() {
+            for (sig, existing_name) in &self.signatures {
+                if sig.len() == doc_tokens.len()
+                    && sig.iter().map(String::as_str).collect::<BTreeSet<_>>() == token_set
+                {
+                    return existing_name.clone();
+                }
+            }
         }
 
         let signature: Vec<String> = doc_tokens.to_vec();
@@ -145,6 +221,7 @@ impl CodegenContext {
             name: name.clone(),
             members,
             origin,
+            dispatch: UnionDispatch::Untagged,
         });
         name
     }
@@ -156,8 +233,8 @@ impl CodegenContext {
         doc_tokens: &[String],
         origin: &'static str,
     ) -> String {
-        if self.enums.iter().any(|def| def.name == name) {
-            return name.to_string();
+        if let Some(existing) = self.signatures.get(doc_tokens) {
+            return existing.clone();
         }
         let members = doc_tokens
             .iter()
@@ -169,17 +246,14 @@ impl CodegenContext {
             name: name.clone(),
             members,
             origin,
+            dispatch: UnionDispatch::Untagged,
         });
         name
     }
 
-
     /// Reserve `name` (or a close variant) for a description-derived root.
     pub fn reserve_union_root(&mut self, root: &str, subtypes: &[String]) -> String {
-        if let Some(existing) = self
-            .signatures
-            .get(&subtypes.to_vec())
-        {
+        if let Some(existing) = self.signatures.get(subtypes) {
             return existing.clone();
         }
         let name = self.free_enum_name(root);
@@ -192,12 +266,63 @@ impl CodegenContext {
             name: name.clone(),
             members,
             origin: "documented union root",
+            dispatch: UnionDispatch::Untagged,
         });
         name
     }
 
+    /// Extract struct-level constant tag literals and compute a zero-shadowing
+    /// [`UnionDispatch`] strategy for every registered enum.
+    pub fn compute_union_dispatches(&mut self, types: &[IrType]) {
+        let by_name: HashMap<&str, &IrType> = types.iter().map(|t| (t.name.as_str(), t)).collect();
 
-    /// Fixpoint over the type graph: a struct derives `Default` only when
+        for spec in types {
+            let mut tags = Vec::new();
+            for field in &spec.fields {
+                if field.required
+                    && field.type_expr.trim() == "String"
+                    && let Some(lit) = extract_tag_literal(&field.description)
+                {
+                    tags.push((field.name.clone(), lit));
+                }
+            }
+            if !tags.is_empty() {
+                self.struct_tag_defaults.insert(spec.name.clone(), tags);
+            }
+        }
+
+        let mut warnings = Vec::new();
+        for def in &mut self.enums {
+            let member_specs: Option<Vec<&IrType>> = def
+                .members
+                .iter()
+                .map(|m| by_name.get(m.as_str()).copied())
+                .collect();
+
+            let Some(specs) = member_specs else {
+                // Primitive-containing composites (e.g. `MessageOrBool`) rely on
+                // JSON value-kind disjointness and stay untagged.
+                def.dispatch = UnionDispatch::Untagged;
+                continue;
+            };
+
+            if let Some(dispatch) = detect_string_tag_dispatch(&def.name, &specs, &mut warnings) {
+                def.dispatch = dispatch;
+                continue;
+            }
+
+            if let Some(dispatch) = detect_int_fallback_dispatch(&specs) {
+                def.dispatch = dispatch;
+                continue;
+            }
+
+            order_untagged_members(&def.name, &mut def.members, &by_name, &mut warnings);
+            def.dispatch = UnionDispatch::Untagged;
+        }
+        self.warnings.extend(warnings);
+    }
+
+    /// Fixpoint over the type graph: a struct implements `Default` only when
     /// every required field's type can also supply one (structs transitively,
     /// enums/ChatId/InputFile never). Called once after the mapping prepass.
     pub fn finalize_defaults(&mut self, types: &[IrType]) {
@@ -211,11 +336,17 @@ impl CodegenContext {
                 .collect();
             mapped.push((spec.name.clone(), fields));
         }
+        self.mapped_fields = mapped
+            .iter()
+            .map(|(name, fields)| (name.clone(), fields.clone()))
+            .collect();
 
-        // Optimistically assume every struct derives `Default`, then
+        // Optimistically assume every struct implements `Default`, then
         // repeatedly demote structs with a blocking required field.
-        let mut defaults: HashMap<String, bool> =
-            mapped.iter().map(|(name, _)| (name.clone(), true)).collect();
+        let mut defaults: HashMap<String, bool> = mapped
+            .iter()
+            .map(|(name, _)| (name.clone(), true))
+            .collect();
         loop {
             let mut changed = false;
             for (name, fields) in &mapped {
@@ -237,7 +368,82 @@ impl CodegenContext {
         self.struct_defaults = defaults;
     }
 
-    /// Whether a struct field of this rendered type keeps a `Default` derive.
+    /// Decide which union variants render as `Variant(Box<T>)`. Runs after
+    /// [`Self::finalize_defaults`] (needs mapped fields) and
+    /// [`Self::compute_indirections`] (needs cycle boxing, which shrinks
+    /// recursive types to their boxed size).
+    pub fn compute_variant_boxing(&mut self) {
+        let defs = self.enums.clone();
+        for def in &defs {
+            for member in &def.members {
+                if self.type_size(member, &mut BTreeSet::new()) >= VARIANT_BOX_THRESHOLD {
+                    self.box_variants.insert((def.name.clone(), member.clone()));
+                }
+            }
+        }
+    }
+
+    /// Rough stack-size estimate for a rendered Rust type. Only used to rank
+    /// union variants, so precision beyond the threshold does not matter.
+    fn type_size(&self, ty: &str, progress: &mut BTreeSet<String>) -> u64 {
+        if let Some(inner) = ty.strip_prefix("Option<") {
+            let inner = inner.strip_suffix('>').unwrap_or(inner);
+            return 8 + self.type_size(inner, progress);
+        }
+        if let Some(inner) = ty.strip_prefix("Box<") {
+            let inner = inner.strip_suffix('>').unwrap_or(inner);
+            let _ = self.type_size(inner, progress); // still recurse to bound cycles
+            return 8;
+        }
+        if ty.starts_with("Vec<") {
+            return 24;
+        }
+        match ty {
+            "i64" | "f64" => 8,
+            "bool" => 1,
+            "String" => 24,
+            "serde_json::Value" => 32,
+            "crate::chat_id::ChatId" => 32,
+            "crate::input_file::InputFile" => 40,
+            name => {
+                if !progress.insert(name.to_owned()) {
+                    return 8; // cycle: the box_fields pass will have boxed a link
+                }
+                if let Some(fields) = self.mapped_fields.get(name) {
+                    return fields
+                        .iter()
+                        .map(|(required, rust_ty)| {
+                            if *required {
+                                self.type_size(rust_ty, progress)
+                            } else {
+                                8 + self.type_size(rust_ty, progress)
+                            }
+                        })
+                        .sum();
+                }
+                if let Some(def) = self.enums.iter().find(|def| def.name == name) {
+                    return 8 + def
+                        .members
+                        .iter()
+                        .map(|member| {
+                            if self
+                                .box_variants
+                                .contains(&(name.to_owned(), member.clone()))
+                            {
+                                8
+                            } else {
+                                self.type_size(member, progress)
+                            }
+                        })
+                        .max()
+                        .unwrap_or(0);
+                }
+                8 // unknown / external type
+            }
+        }
+    }
+
+    /// Whether a struct field of this rendered type has a `Default` impl.
     pub fn type_has_default(&self, rust_ty: &str) -> bool {
         self.defaultable(rust_ty, &self.struct_defaults)
     }
@@ -263,6 +469,9 @@ impl CodegenContext {
     pub fn release_names(&mut self, names: &BTreeSet<String>) {
         for name in names {
             self.taken_names.remove(name);
+            if MANUAL_SUPPRESSED_TYPES.contains(&name.as_str()) {
+                self.known_types.remove(name);
+            }
         }
     }
 
@@ -289,7 +498,10 @@ impl CodegenContext {
             for member in &def.members {
                 if self.is_generated_type(member) {
                     enum_edges.push((def.name.clone(), member.clone()));
-                    succs.entry(def.name.clone()).or_default().push(member.clone());
+                    succs
+                        .entry(def.name.clone())
+                        .or_default()
+                        .push(member.clone());
                 }
             }
         }
@@ -299,10 +511,33 @@ impl CodegenContext {
                 self.box_fields.insert((owner, field));
             }
         }
-        // Struct-side boxing breaks every cycle that passes through a struct;
-        // a cycle living purely among enums would still need manual attention.
+        // Rebuild remaining inline edges after struct-side boxing; only cycles
+        // surviving without a boxed struct link (pure enum-to-enum cycles) warn.
+        let mut unboxed_succs: HashMap<String, Vec<String>> = HashMap::new();
+        for spec in types {
+            for field in &spec.fields {
+                if self
+                    .box_fields
+                    .contains(&(spec.name.clone(), field.name.clone()))
+                {
+                    continue;
+                }
+                if let Some(target) = self.direct_type_ref(&field.type_expr) {
+                    unboxed_succs
+                        .entry(spec.name.clone())
+                        .or_default()
+                        .push(target);
+                }
+            }
+        }
+        for (enum_name, member) in &enum_edges {
+            unboxed_succs
+                .entry(enum_name.clone())
+                .or_default()
+                .push(member.clone());
+        }
         for (enum_name, member) in enum_edges {
-            if member == enum_name || reaches(&succs, &member, &enum_name) {
+            if member == enum_name || reaches(&unboxed_succs, &member, &enum_name) {
                 self.warnings.push(format!(
                     "enum {enum_name} sits on a type cycle via {member} that struct-side boxing may not break"
                 ));
@@ -335,6 +570,248 @@ impl CodegenContext {
         }
         self.taken_names.insert(candidate.clone());
         candidate
+    }
+}
+
+/// Extract a documented constant wire literal (e.g. `always “solid”` or
+/// `must be all_private_chats`) from a field description.
+pub fn extract_tag_literal(desc: &str) -> Option<String> {
+    let lower = desc.to_ascii_lowercase();
+    for needle in ["always ", "must be "] {
+        let mut search_from = 0;
+        while let Some(rel) = lower[search_from..].find(needle) {
+            let idx = search_from + rel + needle.len();
+            search_from = idx;
+            // `needle` is pure ASCII, and `to_ascii_lowercase` preserves UTF-8
+            // byte offsets across every multi-byte sequence in `desc`.
+            let rest = desc[idx..].trim_start();
+            let mut chars = rest.chars();
+            let Some(first) = chars.next() else {
+                continue;
+            };
+            let (quoted, body) = if matches!(first, '"' | '\'' | '“' | '‘' | '`') {
+                (true, chars.as_str())
+            } else {
+                (false, rest)
+            };
+            let token_len: usize = body
+                .chars()
+                .take_while(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == '_')
+                .map(char::len_utf8)
+                .sum();
+            if token_len == 0 {
+                continue;
+            }
+            let token = &body[..token_len];
+            let after = &body[token_len..];
+            if quoted {
+                if after
+                    .chars()
+                    .next()
+                    .is_some_and(|c| matches!(c, '"' | '\'' | '”' | '’' | '`'))
+                {
+                    return Some(token.to_owned());
+                }
+            } else if after.trim().is_empty() || after.starts_with(['.', ',', ';']) {
+                return Some(token.to_owned());
+            }
+        }
+    }
+    None
+}
+
+/// Detect a common required `String` discriminator field across `specs`.
+fn detect_string_tag_dispatch(
+    enum_name: &str,
+    specs: &[&IrType],
+    warnings: &mut Vec<String>,
+) -> Option<UnionDispatch> {
+    let first = specs.first()?;
+    for candidate in &first.fields {
+        if !candidate.required || candidate.type_expr.trim() != "String" {
+            continue;
+        }
+        let field_name = &candidate.name;
+        let mut tagged_members: Vec<(String, &IrType)> = Vec::with_capacity(specs.len());
+        let mut all_have_literal = true;
+        for spec in specs {
+            let Some(field) = spec
+                .fields
+                .iter()
+                .find(|f| f.required && f.name == *field_name && f.type_expr.trim() == "String")
+            else {
+                all_have_literal = false;
+                break;
+            };
+            let Some(lit) = extract_tag_literal(&field.description) else {
+                all_have_literal = false;
+                break;
+            };
+            tagged_members.push((lit, *spec));
+        }
+        if !all_have_literal {
+            continue;
+        }
+
+        // Preserve declaration order of first appearance for each tag value.
+        let mut groups: Vec<(String, Vec<&IrType>)> = Vec::new();
+        for (lit, spec) in tagged_members {
+            if let Some((_, bucket)) = groups.iter_mut().find(|(k, _)| *k == lit) {
+                bucket.push(spec);
+            } else {
+                groups.push((lit, vec![spec]));
+            }
+        }
+
+        let mut branches = Vec::with_capacity(groups.len());
+        let mut disambiguated = true;
+        for (tag_value, group) in groups {
+            if group.len() == 1 {
+                branches.push(TagBranch {
+                    tag_value,
+                    guards: Vec::new(),
+                    fallback_member: group[0].name.clone(),
+                });
+                continue;
+            }
+            let mut guards = Vec::with_capacity(group.len() - 1);
+            for (idx, current) in group[..group.len() - 1].iter().enumerate() {
+                let later = &group[idx + 1..];
+                let unique_key = current.fields.iter().find(|f| {
+                    f.required
+                        && f.name != *field_name
+                        && later
+                            .iter()
+                            .all(|other| !other.fields.iter().any(|of| of.name == f.name))
+                });
+                match unique_key {
+                    Some(key) => guards.push((key.name.clone(), current.name.clone())),
+                    None => {
+                        warnings.push(format!(
+                            "union {enum_name} shares tag `{tag_value}` on `{field_name}` without a unique required field on {}",
+                            current.name
+                        ));
+                        disambiguated = false;
+                        break;
+                    }
+                }
+            }
+            if !disambiguated {
+                break;
+            }
+            branches.push(TagBranch {
+                tag_value,
+                guards,
+                fallback_member: group.last().unwrap().name.clone(),
+            });
+        }
+
+        if disambiguated {
+            return Some(UnionDispatch::StringTag {
+                field: field_name.clone(),
+                branches,
+            });
+        }
+    }
+    None
+}
+
+/// Detect an integer discriminator field where specialized members specify a
+/// constant integer literal (e.g. `InaccessibleMessage.date` -> `Always 0`)
+/// and exactly one general member acts as fallback (`Message`).
+fn detect_int_fallback_dispatch(specs: &[&IrType]) -> Option<UnionDispatch> {
+    if specs.len() < 2 {
+        return None;
+    }
+    let first = specs[0];
+    for candidate in &first.fields {
+        if !candidate.required || candidate.type_expr.trim() != "Integer" {
+            continue;
+        }
+        let field_name = &candidate.name;
+        let mut cases = Vec::new();
+        let mut fallbacks = Vec::new();
+        let mut all_have_field = true;
+        for spec in specs {
+            let Some(field) = spec
+                .fields
+                .iter()
+                .find(|f| f.required && f.name == *field_name && f.type_expr.trim() == "Integer")
+            else {
+                all_have_field = false;
+                break;
+            };
+            match extract_tag_literal(&field.description).and_then(|s| s.parse::<i64>().ok()) {
+                Some(val) => cases.push((val, spec.name.clone())),
+                None => fallbacks.push(spec.name.clone()),
+            }
+        }
+        if all_have_field && !cases.is_empty() && fallbacks.len() == 1 {
+            return Some(UnionDispatch::IntFieldFallback {
+                field: field_name.clone(),
+                cases,
+                fallback_member: fallbacks.pop().unwrap(),
+            });
+        }
+    }
+    None
+}
+
+/// True when `early`'s required fields are all accepted by `late` with matching
+/// type expressions, causing `#[serde(untagged)]` to pick `early` for `late` payloads.
+fn struct_shadows(early: &IrType, late: &IrType) -> bool {
+    early.fields.iter().filter(|f| f.required).all(|req| {
+        late.fields
+            .iter()
+            .any(|lf| lf.name == req.name && lf.type_expr.trim() == req.type_expr.trim())
+    })
+}
+
+/// Reorder untagged struct unions so strictly more-specific required-field
+/// supersets are attempted before their subsets (e.g. `Venue` before `Location`).
+fn order_untagged_members(
+    enum_name: &str,
+    members: &mut Vec<String>,
+    by_name: &HashMap<&str, &IrType>,
+    warnings: &mut Vec<String>,
+) {
+    let cap = members.len().saturating_mul(members.len());
+    for _ in 0..cap {
+        let mut moved = false;
+        'outer: for i in 0..members.len() {
+            for j in (i + 1)..members.len() {
+                let (Some(a), Some(b)) = (
+                    by_name.get(members[i].as_str()),
+                    by_name.get(members[j].as_str()),
+                ) else {
+                    continue;
+                };
+                if struct_shadows(a, b) && !struct_shadows(b, a) {
+                    let specific = members.remove(j);
+                    members.insert(i, specific);
+                    moved = true;
+                    break 'outer;
+                }
+            }
+        }
+        if !moved {
+            break;
+        }
+    }
+
+    for i in 0..members.len() {
+        for j in (i + 1)..members.len() {
+            if let (Some(a), Some(b)) = (
+                by_name.get(members[i].as_str()),
+                by_name.get(members[j].as_str()),
+            ) && struct_shadows(a, b)
+            {
+                warnings.push(format!(
+                    "untagged union {enum_name} still has {} shadowing {}",
+                    a.name, b.name
+                ));
+            }
+        }
     }
 }
 
@@ -406,7 +883,7 @@ mod tests {
     use crate::model::IrField;
 
     fn ctx() -> CodegenContext {
-        CodegenContext::new(["Message", "PhotoSize"].map(str::to_string))
+        CodegenContext::new(["Message", "PhotoSize", "InputFile"].map(str::to_string))
     }
 
     #[test]
@@ -421,15 +898,54 @@ mod tests {
     }
 
     #[test]
-    fn semantic_aliases_win_over_new_enums() {
+    fn semantic_aliases_and_bare_input_file_win_over_placeholder_structs() {
         let mut ctx = ctx();
         assert_eq!(ctx.map_expr("Integer or String"), "crate::chat_id::ChatId");
         assert_eq!(
             ctx.map_expr("InputFile or String"),
             "crate::input_file::InputFile"
         );
+        assert_eq!(ctx.map_expr("InputFile"), "crate::input_file::InputFile");
+        assert!(!ctx.known_types.contains("InputFile"));
         // Only the eagerly registered MessageOrBool exists.
         assert_eq!(ctx.enums.len(), 1);
+    }
+
+    #[test]
+    fn distinct_input_media_subsets_do_not_collapse_into_input_media() {
+        let mut ctx = CodegenContext::new(
+            [
+                "InputMediaAnimation",
+                "InputMediaAudio",
+                "InputMediaDocument",
+                "InputMediaLivePhoto",
+                "InputMediaPhoto",
+                "InputMediaVideo",
+                "InputMediaVoiceNote",
+            ]
+            .map(str::to_string),
+        );
+        ctx.reserve_union_root(
+            "InputMedia",
+            &[
+                "InputMediaAnimation",
+                "InputMediaAudio",
+                "InputMediaDocument",
+                "InputMediaLivePhoto",
+                "InputMediaPhoto",
+                "InputMediaVideo",
+            ]
+            .map(str::to_string),
+        );
+        let rich = ctx.map_expr(
+            "InputMediaAnimation or InputMediaAudio or InputMediaDocument or InputMediaPhoto or InputMediaVideo or InputMediaVoiceNote",
+        );
+        let group = ctx.map_expr(
+            "InputMediaAudio , InputMediaDocument , InputMediaLivePhoto , InputMediaPhoto and InputMediaVideo",
+        );
+        assert_ne!(rich, "InputMedia");
+        assert_ne!(group, "InputMedia");
+        assert_ne!(rich, group);
     }
 
     #[test]
@@ -471,6 +987,122 @@ mod tests {
     }
 
     #[test]
+    fn tag_literals_extract_cleanly_without_prose_false_positives() {
+        assert_eq!(
+            extract_tag_literal("Type of the background fill, always “solid”"),
+            Some("solid".into())
+        );
+        assert_eq!(
+            extract_tag_literal("Scope type, must be all_private_chats"),
+            Some("all_private_chats".into())
+        );
+        assert_eq!(
+            extract_tag_literal("Always 0. The field can be used to differentiate..."),
+            Some("0".into())
+        );
+        assert_eq!(extract_tag_literal("Photo must be in JPEG format."), None);
+        assert_eq!(
+            extract_tag_literal("Format must be one of “static”, “animated”"),
+            None
+        );
+    }
+
+    #[test]
+    fn union_dispatch_resolves_tags_and_reorders_untagged_supersets() {
+        let mut ctx = CodegenContext::new(
+            [
+                "Message",
+                "ScopeDefault",
+                "ScopeChat",
+                "LocContent",
+                "VenueContent",
+            ]
+            .map(str::to_string),
+        );
+        ctx.reserve_union_root("Scope", &["ScopeDefault", "ScopeChat"].map(str::to_string));
+        ctx.reserve_union_root(
+            "Content",
+            &["LocContent", "VenueContent"].map(str::to_string),
+        );
+        let types = vec![
+            IrType {
+                name: "ScopeDefault".into(),
+                anchor: String::new(),
+                description: String::new(),
+                fields: vec![IrField {
+                    name: "type".into(),
+                    type_expr: "String".into(),
+                    required: true,
+                    description: "Scope type, must be default".into(),
+                }],
+            },
+            IrType {
+                name: "ScopeChat".into(),
+                anchor: String::new(),
+                description: String::new(),
+                fields: vec![
+                    IrField {
+                        name: "type".into(),
+                        type_expr: "String".into(),
+                        required: true,
+                        description: "Scope type, must be chat".into(),
+                    },
+                    IrField {
+                        name: "chat_id".into(),
+                        type_expr: "Integer".into(),
+                        required: true,
+                        description: String::new(),
+                    },
+                ],
+            },
+            IrType {
+                name: "LocContent".into(),
+                anchor: String::new(),
+                description: String::new(),
+                fields: vec![IrField {
+                    name: "latitude".into(),
+                    type_expr: "Float".into(),
+                    required: true,
+                    description: String::new(),
+                }],
+            },
+            IrType {
+                name: "VenueContent".into(),
+                anchor: String::new(),
+                description: String::new(),
+                fields: vec![
+                    IrField {
+                        name: "latitude".into(),
+                        type_expr: "Float".into(),
+                        required: true,
+                        description: String::new(),
+                    },
+                    IrField {
+                        name: "title".into(),
+                        type_expr: "String".into(),
+                        required: true,
+                        description: String::new(),
+                    },
+                ],
+            },
+        ];
+
+        ctx.compute_union_dispatches(&types);
+        assert!(ctx.warnings.is_empty());
+
+        let scope = ctx.enums.iter().find(|e| e.name == "Scope").unwrap();
+        assert!(matches!(
+            &scope.dispatch,
+            UnionDispatch::StringTag { field, branches }
+                if field == "type" && branches.len() == 2
+        ));
+
+        let content = ctx.enums.iter().find(|e| e.name == "Content").unwrap();
+        assert_eq!(content.dispatch, UnionDispatch::Untagged);
+        assert_eq!(content.members, vec!["VenueContent", "LocContent"]);
+    }
+
+    #[test]
     fn cyclic_fields_are_boxed_but_vec_fields_are_not() {
         let mut ctx = CodegenContext::new(["Message"].map(str::to_string));
         let types = vec![IrType {
@@ -499,9 +1131,89 @@ mod tests {
             ],
         }];
         ctx.compute_indirections(&types);
-        assert!(ctx.box_fields.contains(&("Message".into(), "reply_to_message".into())));
-        assert!(!ctx.box_fields.contains(&("Message".into(), "attachments".into())));
+        ctx.finalize_defaults(&types);
+        assert!(
+            ctx.box_fields
+                .contains(&("Message".into(), "reply_to_message".into()))
+        );
+        assert!(
+            !ctx.box_fields
+                .contains(&("Message".into(), "attachments".into()))
+        );
         assert!(!ctx.box_fields.contains(&("Message".into(), "text".into())));
+    }
+
+    #[test]
+    fn large_union_members_are_boxed_small_ones_are_not() {
+        let mut ctx = CodegenContext::new(["Message", "PhotoSize", "Tiny"].map(str::to_string));
+        let types = vec![
+            IrType {
+                name: "Message".into(),
+                anchor: "message".into(),
+                description: String::new(),
+                // ~8 * 20 bytes of optional scalars: well past the threshold.
+                fields: (0..20)
+                    .map(|i| IrField {
+                        name: format!("field{i}"),
+                        type_expr: "Integer".into(),
+                        required: false,
+                        description: String::new(),
+                    })
+                    .collect(),
+            },
+            IrType {
+                name: "PhotoSize".into(),
+                anchor: "photosize".into(),
+                description: String::new(),
+                fields: vec![
+                    IrField {
+                        name: "file_id".into(),
+                        type_expr: "String".into(),
+                        required: true,
+                        description: String::new(),
+                    },
+                    IrField {
+                        name: "width".into(),
+                        type_expr: "Integer".into(),
+                        required: true,
+                        description: String::new(),
+                    },
+                ],
+            },
+            IrType {
+                name: "Tiny".into(),
+                anchor: "tiny".into(),
+                description: String::new(),
+                fields: vec![IrField {
+                    name: "flag".into(),
+                    type_expr: "Boolean".into(),
+                    required: true,
+                    description: String::new(),
+                }],
+            },
+        ];
+        ctx.finalize_defaults(&types);
+        // Register a union covering all three members.
+        ctx.enum_for(
+            &["Message", "PhotoSize", "Tiny"].map(str::to_string),
+            "parameter expression",
+        );
+        ctx.compute_variant_boxing();
+
+        let union = ctx.enums.last().unwrap();
+        assert_eq!(union.name, "MessageUnion");
+        assert!(
+            ctx.box_variants
+                .contains(&("MessageUnion".into(), "Message".into()))
+        );
+        assert!(
+            !ctx.box_variants
+                .contains(&("MessageUnion".into(), "PhotoSize".into()))
+        );
+        assert!(
+            !ctx.box_variants
+                .contains(&("MessageUnion".into(), "Tiny".into()))
+        );
     }
 
     #[test]

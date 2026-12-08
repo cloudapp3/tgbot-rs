@@ -40,8 +40,9 @@ async fn main() -> Result<(), tgbot_rs::Error> {
 }
 ```
 
-所有生成的方法封装都汇入 [`Bot::call`]，重试/退避与错误映射因此保持集中 —— 429
-响应以 `Error::RateLimited` 的形式呈现，并携带 Telegram 的 `retry_after`。
+所有生成的方法封装都汇入 [`Bot::call`]，错误映射因此保持集中。重试策略交由调用方
+掌控：429 响应以 `Error::RateLimited` 的形式呈现并携带 Telegram 的 `retry_after`，
+何时重试、重试几次由你决定（未来的 `tgbot-ext` 中间件会提供开箱即用的实现）。
 
 ## 设计原则
 

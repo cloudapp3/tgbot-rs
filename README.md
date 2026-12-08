@@ -43,9 +43,11 @@ async fn main() -> Result<(), tgbot_rs::Error> {
 }
 ```
 
-Every generated wrapper funnels through [`Bot::call`], keeping retries/backoff
-and error mapping centralized — 429 answers surface as `Error::RateLimited`
-carrying Telegram's `retry_after`.
+Every generated wrapper funnels through [`Bot::call`], keeping error mapping
+centralized. Retry policy stays with the caller: 429 answers surface as
+`Error::RateLimited` carrying Telegram's `retry_after`, so you decide when and
+how often to retry (a future `tgbot-ext` middleware will offer one out of the
+box).
 
 ## Design principles
 

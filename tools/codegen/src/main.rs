@@ -9,7 +9,7 @@ mod model;
 
 use std::collections::BTreeSet;
 
-use map::CodegenContext;
+use map::{CodegenContext, MANUAL_SUPPRESSED_TYPES};
 use model::IrSchema;
 
 fn main() {
@@ -32,15 +32,19 @@ fn main() {
         die("IR contains no types or no methods");
     }
 
-    // Docs pages that describe a union but declare no fields of their own:
-    // emit only the union enum, keeping the clean name for it.
+    // Docs pages that describe a union (or a hand-maintained helper such as
+    // `InputFile`) but declare no wire fields of their own: suppress the empty
+    // placeholder struct so the union enum or manual type owns the clean name.
     let union_roots: BTreeSet<&str> = ir.union_roots.iter().map(|u| u.root.as_str()).collect();
-    let suppressed: BTreeSet<String> = ir
+    let mut suppressed: BTreeSet<String> = ir
         .types
         .iter()
         .filter(|t| t.fields.is_empty() && union_roots.contains(t.name.as_str()))
         .map(|t| t.name.clone())
         .collect();
+    for manual in MANUAL_SUPPRESSED_TYPES {
+        suppressed.insert((*manual).to_owned());
+    }
 
     let mut ctx = CodegenContext::new(ir.types.iter().map(|t| t.name.clone()));
     ctx.release_names(&suppressed);
@@ -54,6 +58,9 @@ fn main() {
     // Mapping prepass: enumerate every expression once up front so that all
     // lazily registered enums exist before either module renders.
     for spec in &ir.types {
+        if suppressed.contains(&spec.name) {
+            continue;
+        }
         for field in &spec.fields {
             drop(ctx.map_expr(&field.type_expr));
         }
@@ -64,26 +71,30 @@ fn main() {
         }
         ctx.map_expr(&method.returns);
     }
+    ctx.compute_union_dispatches(&ir.types);
     ctx.compute_indirections(&ir.types);
     ctx.finalize_defaults(&ir.types);
+    ctx.compute_variant_boxing();
 
     let types_rs = emit::render_types(&ir, &mut ctx, &suppressed);
     let methods_rs = emit::render_methods(&ir, &mut ctx);
 
-    std::fs::create_dir_all(&out_dir)
-        .unwrap_or_else(|err| die(format!("create {out_dir}: {err}")));
+    std::fs::create_dir_all(&out_dir).unwrap_or_else(|err| die(format!("create {out_dir}: {err}")));
     let types_path = format!("{out_dir}/types.rs");
     let methods_path = format!("{out_dir}/methods.rs");
     std::fs::write(&types_path, types_rs)
         .unwrap_or_else(|err| die(format!("write {types_path}: {err}")));
     std::fs::write(&methods_path, methods_rs)
         .unwrap_or_else(|err| die(format!("write {methods_path}: {err}")));
+    // Canonicalize formatting with the same rustfmt that `cargo fmt --check`
+    // (CI) runs, so regenerated output is always byte-stable and diff-clean.
+    run_rustfmt(&[&types_path, &methods_path]);
 
     println!(
         "{} · IR v{} · {} types + {} enums -> {}; {} methods -> {}",
         ir.api_version,
         ir.ir_version,
-        ir.types.len(),
+        ir.types.len() - suppressed.len(),
         ctx.enums.len(),
         types_path,
         ir.methods.len(),
@@ -101,6 +112,24 @@ fn main() {
         for warning in &ctx.warnings {
             eprintln!("  - {warning}");
         }
+        std::process::exit(1);
+    }
+}
+
+/// Format generated files in place with `rustfmt` from the active toolchain.
+fn run_rustfmt(paths: &[&str]) {
+    let status = std::process::Command::new("rustfmt")
+        .arg("--edition")
+        .arg("2024")
+        .args(paths)
+        .status()
+        .unwrap_or_else(|err| {
+            die(format!(
+                "spawn rustfmt: {err} (is a Rust toolchain on PATH?)"
+            ))
+        });
+    if !status.success() {
+        die("rustfmt failed on the generated output");
     }
 }
 

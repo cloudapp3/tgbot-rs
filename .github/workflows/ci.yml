@@ -20,6 +20,12 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-features -- -D warnings
       - run: cargo test --workspace --all-features
+      # Regenerating from the committed IR snapshot must be a no-op: any diff
+      # means the emitter or the snapshot changed without re-running codegen.
+      - name: generated code is in sync
+        run: |
+          cargo run -p codegen -- tools/codegen/testdata/telegram-bot-api-10.3.ir.json crates/core/src
+          git diff --exit-code crates/core/src/types.rs crates/core/src/methods.rs
       # Mirrors the Go repo's cmd/apicheck governance.
       - name: public-api drift
         if: github.event_name == 'pull_request'

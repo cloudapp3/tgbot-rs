@@ -11,7 +11,6 @@ use crate::types::*;
 ///
 /// Use this method to add a new sticker to a set created by the bot. Emoji sticker sets can have up
 /// to 200 stickers. Other sticker sets can have up to 120 stickers. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct AddStickerToSetParams {
     /// User identifier of sticker set owner
@@ -30,7 +29,7 @@ impl AddStickerToSetParams {
         Self {
             user_id: user_id.into(),
             name: name.into(),
-            sticker: sticker,
+            sticker,
         }
     }
 }
@@ -40,7 +39,6 @@ impl AddStickerToSetParams {
 /// Use this method to send answers to callback queries sent from inline keyboards . The answer will
 /// be displayed to the user as a notification at the top of the chat screen or as an alert. On
 /// success, True is returned.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct AnswerCallbackQueryParams {
     /// Unique identifier for the query to be answered
@@ -65,7 +63,8 @@ pub struct AnswerCallbackQueryParams {
 }
 
 impl AnswerCallbackQueryParams {
-    /// Construct with the required parameters: `callback_query_id`.    #[must_use]
+    /// Construct with the required parameters: `callback_query_id`.
+    #[must_use]
     pub fn new(callback_query_id: impl Into<String>) -> Self {
         Self {
             callback_query_id: callback_query_id.into(),
@@ -108,7 +107,6 @@ impl AnswerCallbackQueryParams {
 /// Parameters for Telegram [`answerChatJoinRequestQuery`](https://core.telegram.org/bots/api#answerchatjoinrequestquery).
 ///
 /// Use this method to process a received chat join request query. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct AnswerChatJoinRequestQueryParams {
     /// Unique identifier of the join request query
@@ -133,7 +131,6 @@ impl AnswerChatJoinRequestQueryParams {
 ///
 /// Use this method to reply to a received guest message. On success, a SentGuestMessage object is
 /// returned.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct AnswerGuestQueryParams {
     /// Unique identifier for the query to be answered
@@ -148,7 +145,7 @@ impl AnswerGuestQueryParams {
     pub fn new(guest_query_id: impl Into<String>, result: InlineQueryResult) -> Self {
         Self {
             guest_query_id: guest_query_id.into(),
-            result: result,
+            result,
         }
     }
 }
@@ -157,7 +154,6 @@ impl AnswerGuestQueryParams {
 ///
 /// Use this method to send answers to an inline query. On success, True is returned. No more than 50
 /// results per query are allowed.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct AnswerInlineQueryParams {
     /// Unique identifier for the answered query
@@ -188,7 +184,7 @@ impl AnswerInlineQueryParams {
     pub fn new(inline_query_id: impl Into<String>, results: Vec<InlineQueryResult>) -> Self {
         Self {
             inline_query_id: inline_query_id.into(),
-            results: results,
+            results,
             cache_time: None,
             is_personal: None,
             next_offset: None,
@@ -231,7 +227,6 @@ impl AnswerInlineQueryParams {
 /// confirmation in the form of an Update with the field pre_checkout_query . Use this method to
 /// respond to such pre-checkout queries. On success, True is returned. Note: The Bot API must receive
 /// an answer within 10 seconds after the pre-checkout query was sent.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct AnswerPreCheckoutQueryParams {
     /// Unique identifier for the query to be answered
@@ -253,7 +248,7 @@ impl AnswerPreCheckoutQueryParams {
     pub fn new(pre_checkout_query_id: impl Into<String>, ok: bool) -> Self {
         Self {
             pre_checkout_query_id: pre_checkout_query_id.into(),
-            ok: ok,
+            ok,
             error_message: None,
         }
     }
@@ -271,7 +266,6 @@ impl AnswerPreCheckoutQueryParams {
 /// If you sent an invoice requesting a shipping address and the parameter is_flexible was specified,
 /// the Bot API will send an Update with a shipping_query field to the bot. Use this method to reply
 /// to shipping queries. On success, True is returned.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct AnswerShippingQueryParams {
     /// Unique identifier for the query to be answered
@@ -295,7 +289,7 @@ impl AnswerShippingQueryParams {
     pub fn new(shipping_query_id: impl Into<String>, ok: bool) -> Self {
         Self {
             shipping_query_id: shipping_query_id.into(),
-            ok: ok,
+            ok,
             shipping_options: None,
             error_message: None,
         }
@@ -321,7 +315,6 @@ impl AnswerShippingQueryParams {
 /// Use this method to set the result of an interaction with a Web App and send a corresponding
 /// message on behalf of the user to the chat from which the query originated. On success, a
 /// SentWebAppMessage object is returned.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct AnswerWebAppQueryParams {
     /// Unique identifier for the query to be answered
@@ -336,7 +329,7 @@ impl AnswerWebAppQueryParams {
     pub fn new(web_app_query_id: impl Into<String>, result: InlineQueryResult) -> Self {
         Self {
             web_app_query_id: web_app_query_id.into(),
-            result: result,
+            result,
         }
     }
 }
@@ -345,7 +338,6 @@ impl AnswerWebAppQueryParams {
 ///
 /// Use this method to approve a chat join request. The bot must be an administrator in the chat for
 /// this to work and must have the can_invite_users administrator right. Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct ApproveChatJoinRequestParams {
     /// Unique identifier for the target chat or username of the target channel in the format @username
@@ -370,7 +362,6 @@ impl ApproveChatJoinRequestParams {
 /// Use this method to approve a suggested post in a direct messages chat. The bot must have the
 /// 'can_post_messages' administrator right in the corresponding channel chat. Returns True on
 /// success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct ApproveSuggestedPostParams {
     /// Unique identifier for the target direct messages chat
@@ -409,7 +400,6 @@ impl ApproveSuggestedPostParams {
 /// and channels, the user will not be able to return to the chat on their own using invite links,
 /// etc., unless unbanned first. The bot must be an administrator in the chat for this to work and
 /// must have the appropriate administrator rights. Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct BanChatMemberParams {
     /// Unique identifier for the target group or username of the target supergroup or channel in the
@@ -462,7 +452,6 @@ impl BanChatMemberParams {
 /// the owner of the banned chat won't be able to send messages on behalf of any of their channels .
 /// The bot must be an administrator in the supergroup or channel for this to work and must have the
 /// appropriate administrator rights. Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct BanChatSenderChatParams {
     /// Unique identifier for the target chat or username of the target channel in the format @username
@@ -488,16 +477,14 @@ impl BanChatSenderChatParams {
 /// need to delete the webhook before calling this method to ensure that the bot isn't launched again
 /// after server restart. The method will return error 429 in the first 10 minutes after the bot is
 /// launched. Returns True on success. Requires no parameters.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
-pub struct CloseParams {
-}
+pub struct CloseParams {}
 
 impl CloseParams {
-    /// Construct with the required parameters (none): every option starts unset.    #[must_use]
+    /// Construct with the required parameters (none): every option starts unset.
+    #[must_use]
     pub fn new() -> Self {
-        Self {
-        }
+        Self {}
     }
 }
 
@@ -506,7 +493,6 @@ impl CloseParams {
 /// Use this method to close an open topic in a forum supergroup chat. The bot must be an
 /// administrator in the chat for this to work and must have the can_manage_topics administrator
 /// rights, unless it is the creator of the topic. Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct CloseForumTopicParams {
     /// Unique identifier for the target chat or username of the target supergroup in the format @username
@@ -518,7 +504,10 @@ pub struct CloseForumTopicParams {
 impl CloseForumTopicParams {
     /// Construct with the required parameters: `chat_id`, `message_thread_id`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, message_thread_id: impl Into<i64>) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        message_thread_id: impl Into<i64>,
+    ) -> Self {
         Self {
             chat_id: chat_id.into(),
             message_thread_id: message_thread_id.into(),
@@ -531,7 +520,6 @@ impl CloseForumTopicParams {
 /// Use this method to close an open 'General' topic in a forum supergroup chat. The bot must be an
 /// administrator in the chat for this to work and must have the can_manage_topics administrator
 /// rights. Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct CloseGeneralForumTopicParams {
     /// Unique identifier for the target chat or username of the target supergroup in the format @username
@@ -539,7 +527,8 @@ pub struct CloseGeneralForumTopicParams {
 }
 
 impl CloseGeneralForumTopicParams {
-    /// Construct with the required parameters: `chat_id`.    #[must_use]
+    /// Construct with the required parameters: `chat_id`.
+    #[must_use]
     pub fn new(chat_id: impl Into<crate::chat_id::ChatId>) -> Self {
         Self {
             chat_id: chat_id.into(),
@@ -551,7 +540,6 @@ impl CloseGeneralForumTopicParams {
 ///
 /// Converts a given regular gift to Telegram Stars. Requires the can_convert_gifts_to_stars business
 /// bot right. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct ConvertGiftToStarsParams {
     /// Unique identifier of the business connection
@@ -563,7 +551,10 @@ pub struct ConvertGiftToStarsParams {
 impl ConvertGiftToStarsParams {
     /// Construct with the required parameters: `business_connection_id`, `owned_gift_id`.
     #[must_use]
-    pub fn new(business_connection_id: impl Into<String>, owned_gift_id: impl Into<String>) -> Self {
+    pub fn new(
+        business_connection_id: impl Into<String>,
+        owned_gift_id: impl Into<String>,
+    ) -> Self {
         Self {
             business_connection_id: business_connection_id.into(),
             owned_gift_id: owned_gift_id.into(),
@@ -578,7 +569,6 @@ impl ConvertGiftToStarsParams {
 /// copied only if the value of the field correct_option_ids is known to the bot. The method is
 /// analogous to the method forwardMessage , but the copied message doesn't have a link to the
 /// original message. Returns the MessageId of the sent message on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct CopyMessageParams {
     /// Unique identifier for the target chat or username of the target bot, supergroup or channel in the
@@ -646,7 +636,11 @@ pub struct CopyMessageParams {
 impl CopyMessageParams {
     /// Construct with the required parameters: `chat_id`, `from_chat_id`, `message_id`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, from_chat_id: impl Into<crate::chat_id::ChatId>, message_id: impl Into<i64>) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        from_chat_id: impl Into<crate::chat_id::ChatId>,
+        message_id: impl Into<i64>,
+    ) -> Self {
         Self {
             chat_id: chat_id.into(),
             message_thread_id: None,
@@ -776,7 +770,6 @@ impl CopyMessageParams {
 /// forwardMessages , but the copied messages don't have a link to the original message. Album
 /// grouping is kept for copied messages. On success, an Array of MessageId of the sent messages is
 /// returned.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct CopyMessagesParams {
     /// Unique identifier for the target chat or username of the target bot, supergroup or channel in the
@@ -810,13 +803,17 @@ pub struct CopyMessagesParams {
 impl CopyMessagesParams {
     /// Construct with the required parameters: `chat_id`, `from_chat_id`, `message_ids`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, from_chat_id: impl Into<crate::chat_id::ChatId>, message_ids: Vec<i64>) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        from_chat_id: impl Into<crate::chat_id::ChatId>,
+        message_ids: Vec<i64>,
+    ) -> Self {
         Self {
             chat_id: chat_id.into(),
             message_thread_id: None,
             direct_messages_topic_id: None,
             from_chat_id: from_chat_id.into(),
-            message_ids: message_ids,
+            message_ids,
             disable_notification: None,
             protect_content: None,
             remove_caption: None,
@@ -865,7 +862,6 @@ impl CopyMessagesParams {
 /// in the chat for this to work and must have the appropriate administrator rights. The link can be
 /// revoked using the method revokeChatInviteLink . Returns the new invite link as ChatInviteLink
 /// object.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct CreateChatInviteLinkParams {
     /// Unique identifier for the target chat or username of the target channel in the format @username
@@ -887,7 +883,8 @@ pub struct CreateChatInviteLinkParams {
 }
 
 impl CreateChatInviteLinkParams {
-    /// Construct with the required parameters: `chat_id`.    #[must_use]
+    /// Construct with the required parameters: `chat_id`.
+    #[must_use]
     pub fn new(chat_id: impl Into<crate::chat_id::ChatId>) -> Self {
         Self {
             chat_id: chat_id.into(),
@@ -933,7 +930,6 @@ impl CreateChatInviteLinkParams {
 /// can_invite_users administrator rights. The link can be edited using the method
 /// editChatSubscriptionInviteLink or revoked using the method revokeChatInviteLink . Returns the new
 /// invite link as a ChatInviteLink object.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct CreateChatSubscriptionInviteLinkParams {
     /// Unique identifier for the target channel chat or username of the target channel in the format
@@ -953,7 +949,11 @@ pub struct CreateChatSubscriptionInviteLinkParams {
 impl CreateChatSubscriptionInviteLinkParams {
     /// Construct with the required parameters: `chat_id`, `subscription_period`, `subscription_price`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, subscription_period: impl Into<i64>, subscription_price: impl Into<i64>) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        subscription_period: impl Into<i64>,
+        subscription_price: impl Into<i64>,
+    ) -> Self {
         Self {
             chat_id: chat_id.into(),
             name: None,
@@ -976,7 +976,6 @@ impl CreateChatSubscriptionInviteLinkParams {
 /// case of a supergroup chat the bot must be an administrator in the chat for this to work and must
 /// have the can_manage_topics administrator right. Returns information about the created topic as a
 /// ForumTopic object.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct CreateForumTopicParams {
     /// Unique identifier for the target chat or username of the target supergroup in the format @username
@@ -1024,7 +1023,6 @@ impl CreateForumTopicParams {
 ///
 /// Use this method to create a link for an invoice. Returns the created invoice link as String on
 /// success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct CreateInvoiceLinkParams {
     /// Unique identifier of the business connection on behalf of which the link will be created. For
@@ -1118,7 +1116,13 @@ pub struct CreateInvoiceLinkParams {
 impl CreateInvoiceLinkParams {
     /// Construct with the required parameters: `title`, `description`, `payload`, `currency`, `prices`.
     #[must_use]
-    pub fn new(title: impl Into<String>, description: impl Into<String>, payload: impl Into<String>, currency: impl Into<String>, prices: Vec<LabeledPrice>) -> Self {
+    pub fn new(
+        title: impl Into<String>,
+        description: impl Into<String>,
+        payload: impl Into<String>,
+        currency: impl Into<String>,
+        prices: Vec<LabeledPrice>,
+    ) -> Self {
         Self {
             business_connection_id: None,
             title: title.into(),
@@ -1126,7 +1130,7 @@ impl CreateInvoiceLinkParams {
             payload: payload.into(),
             provider_token: None,
             currency: currency.into(),
-            prices: prices,
+            prices,
             subscription_period: None,
             max_tip_amount: None,
             suggested_tip_amounts: None,
@@ -1269,7 +1273,6 @@ impl CreateInvoiceLinkParams {
 ///
 /// Use this method to create a new sticker set owned by a user. The bot will be able to edit the
 /// sticker set thus created. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct CreateNewStickerSetParams {
     /// User identifier of created sticker set owner
@@ -1297,12 +1300,17 @@ pub struct CreateNewStickerSetParams {
 impl CreateNewStickerSetParams {
     /// Construct with the required parameters: `user_id`, `name`, `title`, `stickers`.
     #[must_use]
-    pub fn new(user_id: impl Into<i64>, name: impl Into<String>, title: impl Into<String>, stickers: Vec<InputSticker>) -> Self {
+    pub fn new(
+        user_id: impl Into<i64>,
+        name: impl Into<String>,
+        title: impl Into<String>,
+        stickers: Vec<InputSticker>,
+    ) -> Self {
         Self {
             user_id: user_id.into(),
             name: name.into(),
             title: title.into(),
-            stickers: stickers,
+            stickers,
             sticker_type: None,
             needs_repainting: None,
         }
@@ -1327,7 +1335,6 @@ impl CreateNewStickerSetParams {
 ///
 /// Use this method to decline a chat join request. The bot must be an administrator in the chat for
 /// this to work and must have the can_invite_users administrator right. Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct DeclineChatJoinRequestParams {
     /// Unique identifier for the target chat or username of the target channel in the format @username
@@ -1352,7 +1359,6 @@ impl DeclineChatJoinRequestParams {
 /// Use this method to decline a suggested post in a direct messages chat. The bot must have the
 /// 'can_manage_direct_messages' administrator right in the corresponding channel chat. Returns True
 /// on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct DeclineSuggestedPostParams {
     /// Unique identifier for the target direct messages chat
@@ -1388,7 +1394,6 @@ impl DeclineSuggestedPostParams {
 /// Use this method to remove up to 10000 recent reactions in a group or a supergroup chat added by a
 /// given user or chat. The bot must have the 'can_delete_messages' administrator right in the chat.
 /// Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct DeleteAllMessageReactionsParams {
     /// Unique identifier for the target chat or username of the target supergroup in the format @username
@@ -1402,7 +1407,8 @@ pub struct DeleteAllMessageReactionsParams {
 }
 
 impl DeleteAllMessageReactionsParams {
-    /// Construct with the required parameters: `chat_id`.    #[must_use]
+    /// Construct with the required parameters: `chat_id`.
+    #[must_use]
     pub fn new(chat_id: impl Into<crate::chat_id::ChatId>) -> Self {
         Self {
             chat_id: chat_id.into(),
@@ -1431,7 +1437,6 @@ impl DeleteAllMessageReactionsParams {
 /// Delete messages on behalf of a business account. Requires the can_delete_sent_messages business
 /// bot right to delete messages sent by the bot itself, or the can_delete_all_messages business bot
 /// right to delete any message. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct DeleteBusinessMessagesParams {
     /// Unique identifier of the business connection on behalf of which to delete the messages
@@ -1447,7 +1452,7 @@ impl DeleteBusinessMessagesParams {
     pub fn new(business_connection_id: impl Into<String>, message_ids: Vec<i64>) -> Self {
         Self {
             business_connection_id: business_connection_id.into(),
-            message_ids: message_ids,
+            message_ids,
         }
     }
 }
@@ -1457,7 +1462,6 @@ impl DeleteBusinessMessagesParams {
 /// Use this method to delete a chat photo. Photos can't be changed for private chats. The bot must be
 /// an administrator in the chat for this to work and must have the appropriate administrator rights.
 /// Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct DeleteChatPhotoParams {
     /// Unique identifier for the target chat or username of the target channel in the format @username
@@ -1465,7 +1469,8 @@ pub struct DeleteChatPhotoParams {
 }
 
 impl DeleteChatPhotoParams {
-    /// Construct with the required parameters: `chat_id`.    #[must_use]
+    /// Construct with the required parameters: `chat_id`.
+    #[must_use]
     pub fn new(chat_id: impl Into<crate::chat_id::ChatId>) -> Self {
         Self {
             chat_id: chat_id.into(),
@@ -1479,7 +1484,6 @@ impl DeleteChatPhotoParams {
 /// in the chat for this to work and must have the appropriate administrator rights. Use the field
 /// can_set_sticker_set optionally returned in getChat requests to check if the bot can use this
 /// method. Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct DeleteChatStickerSetParams {
     /// Unique identifier for the target chat or username of the target supergroup in the format @username
@@ -1487,7 +1491,8 @@ pub struct DeleteChatStickerSetParams {
 }
 
 impl DeleteChatStickerSetParams {
-    /// Construct with the required parameters: `chat_id`.    #[must_use]
+    /// Construct with the required parameters: `chat_id`.
+    #[must_use]
     pub fn new(chat_id: impl Into<crate::chat_id::ChatId>) -> Self {
         Self {
             chat_id: chat_id.into(),
@@ -1499,7 +1504,6 @@ impl DeleteChatStickerSetParams {
 ///
 /// Use this method to delete an ephemeral message. Note that it is not guaranteed that the user will
 /// receive the message deletion event, especially if they are offline. Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct DeleteEphemeralMessageParams {
     /// Unique identifier for the target chat or username of the target supergroup in the format @username
@@ -1513,7 +1517,11 @@ pub struct DeleteEphemeralMessageParams {
 impl DeleteEphemeralMessageParams {
     /// Construct with the required parameters: `chat_id`, `receiver_user_id`, `ephemeral_message_id`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, receiver_user_id: impl Into<i64>, ephemeral_message_id: impl Into<i64>) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        receiver_user_id: impl Into<i64>,
+        ephemeral_message_id: impl Into<i64>,
+    ) -> Self {
         Self {
             chat_id: chat_id.into(),
             receiver_user_id: receiver_user_id.into(),
@@ -1528,7 +1536,6 @@ impl DeleteEphemeralMessageParams {
 /// a private chat with a user. In the case of a supergroup chat the bot must be an administrator in
 /// the chat for this to work and must have the can_delete_messages administrator rights. Returns True
 /// on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct DeleteForumTopicParams {
     /// Unique identifier for the target chat or username of the target supergroup in the format @username
@@ -1540,7 +1547,10 @@ pub struct DeleteForumTopicParams {
 impl DeleteForumTopicParams {
     /// Construct with the required parameters: `chat_id`, `message_thread_id`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, message_thread_id: impl Into<i64>) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        message_thread_id: impl Into<i64>,
+    ) -> Self {
         Self {
             chat_id: chat_id.into(),
             message_thread_id: message_thread_id.into(),
@@ -1560,7 +1570,6 @@ impl DeleteForumTopicParams {
 /// can_delete_messages administrator right in a supergroup or a channel, it can delete any message
 /// there. - If the bot has can_manage_direct_messages administrator right in a channel, it can delete
 /// any message in the corresponding direct messages chat. Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct DeleteMessageParams {
     /// Unique identifier for the target chat or username of the target bot, supergroup or channel in the
@@ -1585,7 +1594,6 @@ impl DeleteMessageParams {
 ///
 /// Use this method to remove a reaction from a message in a group or a supergroup chat. The bot must
 /// have the 'can_delete_messages' administrator right in the chat. Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct DeleteMessageReactionParams {
     /// Unique identifier for the target chat or username of the target supergroup in the format @username
@@ -1631,7 +1639,6 @@ impl DeleteMessageReactionParams {
 ///
 /// Use this method to delete multiple messages simultaneously. If some of the specified messages
 /// can't be found, they are skipped. Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct DeleteMessagesParams {
     /// Unique identifier for the target chat or username of the target bot, supergroup or channel in the
@@ -1648,7 +1655,7 @@ impl DeleteMessagesParams {
     pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, message_ids: Vec<i64>) -> Self {
         Self {
             chat_id: chat_id.into(),
-            message_ids: message_ids,
+            message_ids,
         }
     }
 }
@@ -1657,7 +1664,6 @@ impl DeleteMessagesParams {
 ///
 /// Use this method to delete the list of the bot's commands for the given scope and user language.
 /// After deletion, higher level commands will be shown to affected users. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct DeleteMyCommandsParams {
     /// A JSON-serialized object, describing scope of users for which the commands are relevant. Defaults
@@ -1671,7 +1677,8 @@ pub struct DeleteMyCommandsParams {
 }
 
 impl DeleteMyCommandsParams {
-    /// Construct with the required parameters (none): every option starts unset.    #[must_use]
+    /// Construct with the required parameters (none): every option starts unset.
+    #[must_use]
     pub fn new() -> Self {
         Self {
             scope: None,
@@ -1697,7 +1704,6 @@ impl DeleteMyCommandsParams {
 /// Parameters for Telegram [`deleteStickerFromSet`](https://core.telegram.org/bots/api#deletestickerfromset).
 ///
 /// Use this method to delete a sticker from a set created by the bot. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct DeleteStickerFromSetParams {
     /// File identifier of the sticker
@@ -1705,7 +1711,8 @@ pub struct DeleteStickerFromSetParams {
 }
 
 impl DeleteStickerFromSetParams {
-    /// Construct with the required parameters: `sticker`.    #[must_use]
+    /// Construct with the required parameters: `sticker`.
+    #[must_use]
     pub fn new(sticker: impl Into<String>) -> Self {
         Self {
             sticker: sticker.into(),
@@ -1716,7 +1723,6 @@ impl DeleteStickerFromSetParams {
 /// Parameters for Telegram [`deleteStickerSet`](https://core.telegram.org/bots/api#deletestickerset).
 ///
 /// Use this method to delete a sticker set that was created by the bot. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct DeleteStickerSetParams {
     /// Sticker set name
@@ -1724,11 +1730,10 @@ pub struct DeleteStickerSetParams {
 }
 
 impl DeleteStickerSetParams {
-    /// Construct with the required parameters: `name`.    #[must_use]
+    /// Construct with the required parameters: `name`.
+    #[must_use]
     pub fn new(name: impl Into<String>) -> Self {
-        Self {
-            name: name.into(),
-        }
+        Self { name: name.into() }
     }
 }
 
@@ -1736,7 +1741,6 @@ impl DeleteStickerSetParams {
 ///
 /// Deletes a story previously posted by the bot on behalf of a managed business account. Requires the
 /// can_manage_stories business bot right. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct DeleteStoryParams {
     /// Unique identifier of the business connection
@@ -1760,7 +1764,6 @@ impl DeleteStoryParams {
 ///
 /// Use this method to remove webhook integration if you decide to switch back to getUpdates . Returns
 /// True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct DeleteWebhookParams {
     /// Pass True to drop all pending updates
@@ -1769,7 +1772,8 @@ pub struct DeleteWebhookParams {
 }
 
 impl DeleteWebhookParams {
-    /// Construct with the required parameters (none): every option starts unset.    #[must_use]
+    /// Construct with the required parameters (none): every option starts unset.
+    #[must_use]
     pub fn new() -> Self {
         Self {
             drop_pending_updates: None,
@@ -1789,7 +1793,6 @@ impl DeleteWebhookParams {
 /// Use this method to edit a non-primary invite link created by the bot. The bot must be an
 /// administrator in the chat for this to work and must have the appropriate administrator rights.
 /// Returns the edited invite link as a ChatInviteLink object.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct EditChatInviteLinkParams {
     /// Unique identifier for the target chat or username of the target channel in the format @username
@@ -1859,7 +1862,6 @@ impl EditChatInviteLinkParams {
 ///
 /// Use this method to edit a subscription invite link created by the bot. The bot must have the
 /// can_invite_users administrator rights. Returns the edited invite link as a ChatInviteLink object.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct EditChatSubscriptionInviteLinkParams {
     /// Unique identifier for the target chat or username of the target channel in the format @username
@@ -1895,7 +1897,6 @@ impl EditChatSubscriptionInviteLinkParams {
 /// Use this method to edit the caption of an ephemeral message. Note that it is not guaranteed that
 /// the user will receive the message edit event, especially if they are offline. On success, True is
 /// returned.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct EditEphemeralMessageCaptionParams {
     /// Unique identifier for the target chat or username of the target supergroup in the format @username
@@ -1926,7 +1927,11 @@ pub struct EditEphemeralMessageCaptionParams {
 impl EditEphemeralMessageCaptionParams {
     /// Construct with the required parameters: `chat_id`, `receiver_user_id`, `ephemeral_message_id`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, receiver_user_id: impl Into<i64>, ephemeral_message_id: impl Into<i64>) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        receiver_user_id: impl Into<i64>,
+        ephemeral_message_id: impl Into<i64>,
+    ) -> Self {
         Self {
             chat_id: chat_id.into(),
             receiver_user_id: receiver_user_id.into(),
@@ -1980,7 +1985,6 @@ impl EditEphemeralMessageCaptionParams {
 /// Use this method to edit the media of an ephemeral message. Note that it is not guaranteed that the
 /// user will receive the message edit event, especially if they are offline. On success, True is
 /// returned.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct EditEphemeralMessageMediaParams {
     /// Unique identifier for the target chat or username of the target supergroup in the format @username
@@ -1999,12 +2003,17 @@ pub struct EditEphemeralMessageMediaParams {
 impl EditEphemeralMessageMediaParams {
     /// Construct with the required parameters: `chat_id`, `receiver_user_id`, `ephemeral_message_id`, `media`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, receiver_user_id: impl Into<i64>, ephemeral_message_id: impl Into<i64>, media: InputMedia) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        receiver_user_id: impl Into<i64>,
+        ephemeral_message_id: impl Into<i64>,
+        media: InputMedia,
+    ) -> Self {
         Self {
             chat_id: chat_id.into(),
             receiver_user_id: receiver_user_id.into(),
             ephemeral_message_id: ephemeral_message_id.into(),
-            media: media,
+            media,
             reply_markup: None,
         }
     }
@@ -2022,7 +2031,6 @@ impl EditEphemeralMessageMediaParams {
 /// Use this method to edit only the reply markup of an ephemeral message. Note that it is not
 /// guaranteed that the user will receive the message edit event, especially if they are offline. On
 /// success, True is returned.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct EditEphemeralMessageReplyMarkupParams {
     /// Unique identifier for the target chat or username of the target supergroup in the format @username
@@ -2039,7 +2047,11 @@ pub struct EditEphemeralMessageReplyMarkupParams {
 impl EditEphemeralMessageReplyMarkupParams {
     /// Construct with the required parameters: `chat_id`, `receiver_user_id`, `ephemeral_message_id`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, receiver_user_id: impl Into<i64>, ephemeral_message_id: impl Into<i64>) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        receiver_user_id: impl Into<i64>,
+        ephemeral_message_id: impl Into<i64>,
+    ) -> Self {
         Self {
             chat_id: chat_id.into(),
             receiver_user_id: receiver_user_id.into(),
@@ -2061,7 +2073,6 @@ impl EditEphemeralMessageReplyMarkupParams {
 /// Use this method to edit an ephemeral text or rich message. Note that it is not guaranteed that the
 /// user will receive the message edit event, especially if they are offline. On success, True is
 /// returned.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct EditEphemeralMessageTextParams {
     /// Unique identifier for the target chat or username of the target supergroup in the format @username
@@ -2095,7 +2106,11 @@ pub struct EditEphemeralMessageTextParams {
 impl EditEphemeralMessageTextParams {
     /// Construct with the required parameters: `chat_id`, `receiver_user_id`, `ephemeral_message_id`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, receiver_user_id: impl Into<i64>, ephemeral_message_id: impl Into<i64>) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        receiver_user_id: impl Into<i64>,
+        ephemeral_message_id: impl Into<i64>,
+    ) -> Self {
         Self {
             chat_id: chat_id.into(),
             receiver_user_id: receiver_user_id.into(),
@@ -2158,7 +2173,6 @@ impl EditEphemeralMessageTextParams {
 /// a user. In the case of a supergroup chat the bot must be an administrator in the chat for this to
 /// work and must have the can_manage_topics administrator rights, unless it is the creator of the
 /// topic. Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct EditForumTopicParams {
     /// Unique identifier for the target chat or username of the target supergroup in the format @username
@@ -2179,7 +2193,10 @@ pub struct EditForumTopicParams {
 impl EditForumTopicParams {
     /// Construct with the required parameters: `chat_id`, `message_thread_id`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, message_thread_id: impl Into<i64>) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        message_thread_id: impl Into<i64>,
+    ) -> Self {
         Self {
             chat_id: chat_id.into(),
             message_thread_id: message_thread_id.into(),
@@ -2208,7 +2225,6 @@ impl EditForumTopicParams {
 /// Use this method to edit the name of the 'General' topic in a forum supergroup chat. The bot must
 /// be an administrator in the chat for this to work and must have the can_manage_topics administrator
 /// rights. Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct EditGeneralForumTopicParams {
     /// Unique identifier for the target chat or username of the target supergroup in the format @username
@@ -2234,7 +2250,6 @@ impl EditGeneralForumTopicParams {
 /// message, the edited Message is returned, otherwise True is returned. Note that business messages
 /// that were not sent by the bot and do not contain an inline keyboard can only be edited within 48
 /// hours from the time they were sent.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct EditMessageCaptionParams {
     /// Unique identifier of the business connection on behalf of which the message to be edited was sent
@@ -2270,7 +2285,8 @@ pub struct EditMessageCaptionParams {
 }
 
 impl EditMessageCaptionParams {
-    /// Construct with the required parameters (none): every option starts unset.    #[must_use]
+    /// Construct with the required parameters (none): every option starts unset.
+    #[must_use]
     pub fn new() -> Self {
         Self {
             business_connection_id: None,
@@ -2353,7 +2369,6 @@ impl EditMessageCaptionParams {
 ///
 /// Use this method to edit a checklist on behalf of a connected business account. On success, the
 /// edited Message is returned.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct EditMessageChecklistParams {
     /// Unique identifier of the business connection on behalf of which the message will be sent
@@ -2372,12 +2387,17 @@ pub struct EditMessageChecklistParams {
 impl EditMessageChecklistParams {
     /// Construct with the required parameters: `business_connection_id`, `chat_id`, `message_id`, `checklist`.
     #[must_use]
-    pub fn new(business_connection_id: impl Into<String>, chat_id: impl Into<crate::chat_id::ChatId>, message_id: impl Into<i64>, checklist: InputChecklist) -> Self {
+    pub fn new(
+        business_connection_id: impl Into<String>,
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        message_id: impl Into<i64>,
+        checklist: InputChecklist,
+    ) -> Self {
         Self {
             business_connection_id: business_connection_id.into(),
             chat_id: chat_id.into(),
             message_id: message_id.into(),
-            checklist: checklist,
+            checklist,
             reply_markup: None,
         }
     }
@@ -2396,7 +2416,6 @@ impl EditMessageChecklistParams {
 /// expires or editing is explicitly disabled by a call to stopMessageLiveLocation . On success, if
 /// the edited message is not an inline message, the edited Message is returned, otherwise True is
 /// returned.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct EditMessageLiveLocationParams {
     /// Unique identifier of the business connection on behalf of which the message to be edited was sent
@@ -2530,7 +2549,6 @@ impl EditMessageLiveLocationParams {
 /// edited message is not an inline message, the edited Message is returned, otherwise True is
 /// returned. Note that business messages that were not sent by the bot and do not contain an inline
 /// keyboard can only be edited within 48 hours from the time they were sent.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct EditMessageMediaParams {
     /// Unique identifier of the business connection on behalf of which the message to be edited was sent
@@ -2554,14 +2572,15 @@ pub struct EditMessageMediaParams {
 }
 
 impl EditMessageMediaParams {
-    /// Construct with the required parameters: `media`.    #[must_use]
+    /// Construct with the required parameters: `media`.
+    #[must_use]
     pub fn new(media: InputMedia) -> Self {
         Self {
             business_connection_id: None,
             chat_id: None,
             message_id: None,
             inline_message_id: None,
-            media: media,
+            media,
             reply_markup: None,
         }
     }
@@ -2608,7 +2627,6 @@ impl EditMessageMediaParams {
 /// not an inline message, the edited Message is returned, otherwise True is returned. Note that
 /// business messages that were not sent by the bot and do not contain an inline keyboard can only be
 /// edited within 48 hours from the time they were sent.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct EditMessageReplyMarkupParams {
     /// Unique identifier of the business connection on behalf of which the message to be edited was sent
@@ -2630,7 +2648,8 @@ pub struct EditMessageReplyMarkupParams {
 }
 
 impl EditMessageReplyMarkupParams {
-    /// Construct with the required parameters (none): every option starts unset.    #[must_use]
+    /// Construct with the required parameters (none): every option starts unset.
+    #[must_use]
     pub fn new() -> Self {
         Self {
             business_connection_id: None,
@@ -2683,7 +2702,6 @@ impl EditMessageReplyMarkupParams {
 /// inline message, the edited Message is returned, otherwise True is returned. Note that business
 /// messages that were not sent by the bot and do not contain an inline keyboard can only be edited
 /// within 48 hours from the time they were sent.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct EditMessageTextParams {
     /// Unique identifier of the business connection on behalf of which the message to be edited was sent
@@ -2723,7 +2741,8 @@ pub struct EditMessageTextParams {
 }
 
 impl EditMessageTextParams {
-    /// Construct with the required parameters (none): every option starts unset.    #[must_use]
+    /// Construct with the required parameters (none): every option starts unset.
+    #[must_use]
     pub fn new() -> Self {
         Self {
             business_connection_id: None,
@@ -2814,7 +2833,6 @@ impl EditMessageTextParams {
 ///
 /// Edits a story previously posted by the bot on behalf of a managed business account. Requires the
 /// can_manage_stories business bot right. Returns Story on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct EditStoryParams {
     /// Unique identifier of the business connection
@@ -2841,11 +2859,15 @@ pub struct EditStoryParams {
 impl EditStoryParams {
     /// Construct with the required parameters: `business_connection_id`, `story_id`, `content`.
     #[must_use]
-    pub fn new(business_connection_id: impl Into<String>, story_id: impl Into<i64>, content: InputStoryContent) -> Self {
+    pub fn new(
+        business_connection_id: impl Into<String>,
+        story_id: impl Into<i64>,
+        content: InputStoryContent,
+    ) -> Self {
         Self {
             business_connection_id: business_connection_id.into(),
             story_id: story_id.into(),
-            content: content,
+            content,
             caption: None,
             parse_mode: None,
             caption_entities: None,
@@ -2886,7 +2908,6 @@ impl EditStoryParams {
 ///
 /// Allows the bot to cancel or re-enable extension of a subscription paid in Telegram Stars. Returns
 /// True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct EditUserStarSubscriptionParams {
     /// Identifier of the user whose subscription will be edited
@@ -2902,11 +2923,15 @@ pub struct EditUserStarSubscriptionParams {
 impl EditUserStarSubscriptionParams {
     /// Construct with the required parameters: `user_id`, `telegram_payment_charge_id`, `is_canceled`.
     #[must_use]
-    pub fn new(user_id: impl Into<i64>, telegram_payment_charge_id: impl Into<String>, is_canceled: bool) -> Self {
+    pub fn new(
+        user_id: impl Into<i64>,
+        telegram_payment_charge_id: impl Into<String>,
+        is_canceled: bool,
+    ) -> Self {
         Self {
             user_id: user_id.into(),
             telegram_payment_charge_id: telegram_payment_charge_id.into(),
-            is_canceled: is_canceled,
+            is_canceled,
         }
     }
 }
@@ -2916,7 +2941,6 @@ impl EditUserStarSubscriptionParams {
 /// Use this method to generate a new primary invite link for a chat; any previously generated primary
 /// link is revoked. The bot must be an administrator in the chat for this to work and must have the
 /// appropriate administrator rights. Returns the new invite link as String on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct ExportChatInviteLinkParams {
     /// Unique identifier for the target chat or username of the target channel in the format @username
@@ -2924,7 +2948,8 @@ pub struct ExportChatInviteLinkParams {
 }
 
 impl ExportChatInviteLinkParams {
-    /// Construct with the required parameters: `chat_id`.    #[must_use]
+    /// Construct with the required parameters: `chat_id`.
+    #[must_use]
     pub fn new(chat_id: impl Into<crate::chat_id::ChatId>) -> Self {
         Self {
             chat_id: chat_id.into(),
@@ -2936,7 +2961,6 @@ impl ExportChatInviteLinkParams {
 ///
 /// Use this method to forward messages of any kind. Service messages and messages with protected
 /// content can't be forwarded. On success, the sent Message is returned.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct ForwardMessageParams {
     /// Unique identifier for the target chat or username of the target bot, supergroup or channel in the
@@ -2977,7 +3001,11 @@ pub struct ForwardMessageParams {
 impl ForwardMessageParams {
     /// Construct with the required parameters: `chat_id`, `from_chat_id`, `message_id`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, from_chat_id: impl Into<crate::chat_id::ChatId>, message_id: impl Into<i64>) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        from_chat_id: impl Into<crate::chat_id::ChatId>,
+        message_id: impl Into<i64>,
+    ) -> Self {
         Self {
             chat_id: chat_id.into(),
             message_thread_id: None,
@@ -3048,7 +3076,6 @@ impl ForwardMessageParams {
 /// be found or forwarded, they are skipped. Service messages and messages with protected content
 /// can't be forwarded. Album grouping is kept for forwarded messages. On success, an Array of
 /// MessageId of the sent messages is returned.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct ForwardMessagesParams {
     /// Unique identifier for the target chat or username of the target bot, supergroup or channel in the
@@ -3079,13 +3106,17 @@ pub struct ForwardMessagesParams {
 impl ForwardMessagesParams {
     /// Construct with the required parameters: `chat_id`, `from_chat_id`, `message_ids`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, from_chat_id: impl Into<crate::chat_id::ChatId>, message_ids: Vec<i64>) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        from_chat_id: impl Into<crate::chat_id::ChatId>,
+        message_ids: Vec<i64>,
+    ) -> Self {
         Self {
             chat_id: chat_id.into(),
             message_thread_id: None,
             direct_messages_topic_id: None,
             from_chat_id: from_chat_id.into(),
-            message_ids: message_ids,
+            message_ids,
             disable_notification: None,
             protect_content: None,
         }
@@ -3124,16 +3155,14 @@ impl ForwardMessagesParams {
 ///
 /// Returns the list of gifts that can be sent by the bot to users and channel chats. Requires no
 /// parameters. Returns a Gifts object.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
-pub struct GetAvailableGiftsParams {
-}
+pub struct GetAvailableGiftsParams {}
 
 impl GetAvailableGiftsParams {
-    /// Construct with the required parameters (none): every option starts unset.    #[must_use]
+    /// Construct with the required parameters (none): every option starts unset.
+    #[must_use]
     pub fn new() -> Self {
-        Self {
-        }
+        Self {}
     }
 }
 
@@ -3141,7 +3170,6 @@ impl GetAvailableGiftsParams {
 ///
 /// Returns the gifts received and owned by a managed business account. Requires the
 /// can_view_gifts_and_stars business bot right. Returns OwnedGifts on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct GetBusinessAccountGiftsParams {
     /// Unique identifier of the business connection
@@ -3184,7 +3212,8 @@ pub struct GetBusinessAccountGiftsParams {
 }
 
 impl GetBusinessAccountGiftsParams {
-    /// Construct with the required parameters: `business_connection_id`.    #[must_use]
+    /// Construct with the required parameters: `business_connection_id`.
+    #[must_use]
     pub fn new(business_connection_id: impl Into<String>) -> Self {
         Self {
             business_connection_id: business_connection_id.into(),
@@ -3276,7 +3305,6 @@ impl GetBusinessAccountGiftsParams {
 ///
 /// Returns the amount of Telegram Stars owned by a managed business account. Requires the
 /// can_view_gifts_and_stars business bot right. Returns StarAmount on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct GetBusinessAccountStarBalanceParams {
     /// Unique identifier of the business connection
@@ -3284,7 +3312,8 @@ pub struct GetBusinessAccountStarBalanceParams {
 }
 
 impl GetBusinessAccountStarBalanceParams {
-    /// Construct with the required parameters: `business_connection_id`.    #[must_use]
+    /// Construct with the required parameters: `business_connection_id`.
+    #[must_use]
     pub fn new(business_connection_id: impl Into<String>) -> Self {
         Self {
             business_connection_id: business_connection_id.into(),
@@ -3296,7 +3325,6 @@ impl GetBusinessAccountStarBalanceParams {
 ///
 /// Use this method to get information about the connection of the bot with a business account.
 /// Returns a BusinessConnection object on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct GetBusinessConnectionParams {
     /// Unique identifier of the business connection
@@ -3304,7 +3332,8 @@ pub struct GetBusinessConnectionParams {
 }
 
 impl GetBusinessConnectionParams {
-    /// Construct with the required parameters: `business_connection_id`.    #[must_use]
+    /// Construct with the required parameters: `business_connection_id`.
+    #[must_use]
     pub fn new(business_connection_id: impl Into<String>) -> Self {
         Self {
             business_connection_id: business_connection_id.into(),
@@ -3316,7 +3345,6 @@ impl GetBusinessConnectionParams {
 ///
 /// Use this method to get up-to-date information about the chat. Returns a ChatFullInfo object on
 /// success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct GetChatParams {
     /// Unique identifier for the target chat or username of the target supergroup or channel in the
@@ -3325,7 +3353,8 @@ pub struct GetChatParams {
 }
 
 impl GetChatParams {
-    /// Construct with the required parameters: `chat_id`.    #[must_use]
+    /// Construct with the required parameters: `chat_id`.
+    #[must_use]
     pub fn new(chat_id: impl Into<crate::chat_id::ChatId>) -> Self {
         Self {
             chat_id: chat_id.into(),
@@ -3336,7 +3365,6 @@ impl GetChatParams {
 /// Parameters for Telegram [`getChatAdministrators`](https://core.telegram.org/bots/api#getchatadministrators).
 ///
 /// Use this method to get a list of administrators in a chat. Returns an Array of ChatMember objects.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct GetChatAdministratorsParams {
     /// Unique identifier for the target chat or username of the target supergroup or channel in the
@@ -3349,7 +3377,8 @@ pub struct GetChatAdministratorsParams {
 }
 
 impl GetChatAdministratorsParams {
-    /// Construct with the required parameters: `chat_id`.    #[must_use]
+    /// Construct with the required parameters: `chat_id`.
+    #[must_use]
     pub fn new(chat_id: impl Into<crate::chat_id::ChatId>) -> Self {
         Self {
             chat_id: chat_id.into(),
@@ -3368,7 +3397,6 @@ impl GetChatAdministratorsParams {
 /// Parameters for Telegram [`getChatGifts`](https://core.telegram.org/bots/api#getchatgifts).
 ///
 /// Returns the gifts owned by a chat. Returns OwnedGifts on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct GetChatGiftsParams {
     /// Unique identifier for the target chat or username of the target channel in the format @username
@@ -3413,7 +3441,8 @@ pub struct GetChatGiftsParams {
 }
 
 impl GetChatGiftsParams {
-    /// Construct with the required parameters: `chat_id`.    #[must_use]
+    /// Construct with the required parameters: `chat_id`.
+    #[must_use]
     pub fn new(chat_id: impl Into<crate::chat_id::ChatId>) -> Self {
         Self {
             chat_id: chat_id.into(),
@@ -3506,7 +3535,6 @@ impl GetChatGiftsParams {
 /// Use this method to get information about a member of a chat. The method is only guaranteed to work
 /// for other users if the bot is an administrator in the chat. Returns a ChatMember object on
 /// success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct GetChatMemberParams {
     /// Unique identifier for the target chat or username of the target supergroup or channel in the
@@ -3530,7 +3558,6 @@ impl GetChatMemberParams {
 /// Parameters for Telegram [`getChatMemberCount`](https://core.telegram.org/bots/api#getchatmembercount).
 ///
 /// Use this method to get the number of members in a chat. Returns Integer on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct GetChatMemberCountParams {
     /// Unique identifier for the target chat or username of the target supergroup or channel in the
@@ -3539,7 +3566,8 @@ pub struct GetChatMemberCountParams {
 }
 
 impl GetChatMemberCountParams {
-    /// Construct with the required parameters: `chat_id`.    #[must_use]
+    /// Construct with the required parameters: `chat_id`.
+    #[must_use]
     pub fn new(chat_id: impl Into<crate::chat_id::ChatId>) -> Self {
         Self {
             chat_id: chat_id.into(),
@@ -3551,7 +3579,6 @@ impl GetChatMemberCountParams {
 ///
 /// Use this method to get the current value of the bot's menu button in a private chat, or the
 /// default menu button. Returns MenuButton on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct GetChatMenuButtonParams {
     /// Unique identifier for the target private chat. If not specified, the bot's default menu button
@@ -3561,11 +3588,10 @@ pub struct GetChatMenuButtonParams {
 }
 
 impl GetChatMenuButtonParams {
-    /// Construct with the required parameters (none): every option starts unset.    #[must_use]
+    /// Construct with the required parameters (none): every option starts unset.
+    #[must_use]
     pub fn new() -> Self {
-        Self {
-            chat_id: None,
-        }
+        Self { chat_id: None }
     }
 
     /// Sets `Integer`.
@@ -3580,7 +3606,6 @@ impl GetChatMenuButtonParams {
 ///
 /// Use this method to get information about custom emoji stickers by their identifiers. Returns an
 /// Array of Sticker objects.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct GetCustomEmojiStickersParams {
     /// A JSON-serialized list of custom emoji identifiers. At most 200 custom emoji identifiers can be
@@ -3589,11 +3614,10 @@ pub struct GetCustomEmojiStickersParams {
 }
 
 impl GetCustomEmojiStickersParams {
-    /// Construct with the required parameters: `custom_emoji_ids`.    #[must_use]
+    /// Construct with the required parameters: `custom_emoji_ids`.
+    #[must_use]
     pub fn new(custom_emoji_ids: Vec<String>) -> Self {
-        Self {
-            custom_emoji_ids: custom_emoji_ids,
-        }
+        Self { custom_emoji_ids }
     }
 }
 
@@ -3604,7 +3628,6 @@ impl GetCustomEmojiStickersParams {
 /// file can then be downloaded via the link https://api.telegram.org/file/bot<token>/<file_path> ,
 /// where <file_path> is taken from the response. It is guaranteed that the link will be valid for at
 /// least 1 hour. When the link expires, a new one can be requested by calling getFile again.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct GetFileParams {
     /// File identifier to get information about
@@ -3612,7 +3635,8 @@ pub struct GetFileParams {
 }
 
 impl GetFileParams {
-    /// Construct with the required parameters: `file_id`.    #[must_use]
+    /// Construct with the required parameters: `file_id`.
+    #[must_use]
     pub fn new(file_id: impl Into<String>) -> Self {
         Self {
             file_id: file_id.into(),
@@ -3624,16 +3648,14 @@ impl GetFileParams {
 ///
 /// Use this method to get custom emoji stickers, which can be used as a forum topic icon by any user.
 /// Requires no parameters. Returns an Array of Sticker objects.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
-pub struct GetForumTopicIconStickersParams {
-}
+pub struct GetForumTopicIconStickersParams {}
 
 impl GetForumTopicIconStickersParams {
-    /// Construct with the required parameters (none): every option starts unset.    #[must_use]
+    /// Construct with the required parameters (none): every option starts unset.
+    #[must_use]
     pub fn new() -> Self {
-        Self {
-        }
+        Self {}
     }
 }
 
@@ -3641,7 +3663,6 @@ impl GetForumTopicIconStickersParams {
 ///
 /// Use this method to get data for high score tables. Will return the score of the specified user and
 /// several of their neighbors in a game. Returns an Array of GameHighScore objects.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct GetGameHighScoresParams {
     /// Target user id
@@ -3658,7 +3679,8 @@ pub struct GetGameHighScoresParams {
 }
 
 impl GetGameHighScoresParams {
-    /// Construct with the required parameters: `user_id`.    #[must_use]
+    /// Construct with the required parameters: `user_id`.
+    #[must_use]
     pub fn new(user_id: impl Into<i64>) -> Self {
         Self {
             user_id: user_id.into(),
@@ -3694,7 +3716,6 @@ impl GetGameHighScoresParams {
 ///
 /// Use this method to get the access settings of a managed bot. Returns a BotAccessSettings object on
 /// success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct GetManagedBotAccessSettingsParams {
     /// User identifier of the managed bot whose access settings will be returned
@@ -3702,7 +3723,8 @@ pub struct GetManagedBotAccessSettingsParams {
 }
 
 impl GetManagedBotAccessSettingsParams {
-    /// Construct with the required parameters: `user_id`.    #[must_use]
+    /// Construct with the required parameters: `user_id`.
+    #[must_use]
     pub fn new(user_id: impl Into<i64>) -> Self {
         Self {
             user_id: user_id.into(),
@@ -3713,7 +3735,6 @@ impl GetManagedBotAccessSettingsParams {
 /// Parameters for Telegram [`getManagedBotToken`](https://core.telegram.org/bots/api#getmanagedbottoken).
 ///
 /// Use this method to get the token of a managed bot. Returns the token as String on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct GetManagedBotTokenParams {
     /// User identifier of the managed bot whose token will be returned
@@ -3721,7 +3742,8 @@ pub struct GetManagedBotTokenParams {
 }
 
 impl GetManagedBotTokenParams {
-    /// Construct with the required parameters: `user_id`.    #[must_use]
+    /// Construct with the required parameters: `user_id`.
+    #[must_use]
     pub fn new(user_id: impl Into<i64>) -> Self {
         Self {
             user_id: user_id.into(),
@@ -3733,16 +3755,14 @@ impl GetManagedBotTokenParams {
 ///
 /// A simple method for testing your bot's authentication token. Requires no parameters. Returns basic
 /// information about the bot in form of a User object.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
-pub struct GetMeParams {
-}
+pub struct GetMeParams {}
 
 impl GetMeParams {
-    /// Construct with the required parameters (none): every option starts unset.    #[must_use]
+    /// Construct with the required parameters (none): every option starts unset.
+    #[must_use]
     pub fn new() -> Self {
-        Self {
-        }
+        Self {}
     }
 }
 
@@ -3751,7 +3771,6 @@ impl GetMeParams {
 /// Use this method to get the current list of the bot's commands for the given scope and user
 /// language. Returns an Array of BotCommand objects. If commands aren't set, an empty list is
 /// returned.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct GetMyCommandsParams {
     /// A JSON-serialized object, describing scope of users. Defaults to BotCommandScopeDefault .
@@ -3763,7 +3782,8 @@ pub struct GetMyCommandsParams {
 }
 
 impl GetMyCommandsParams {
-    /// Construct with the required parameters (none): every option starts unset.    #[must_use]
+    /// Construct with the required parameters (none): every option starts unset.
+    #[must_use]
     pub fn new() -> Self {
         Self {
             scope: None,
@@ -3790,7 +3810,6 @@ impl GetMyCommandsParams {
 ///
 /// Use this method to get the current default administrator rights of the bot. Returns
 /// ChatAdministratorRights on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct GetMyDefaultAdministratorRightsParams {
     /// Pass True to get default administrator rights of the bot in channels. Otherwise, default
@@ -3800,11 +3819,10 @@ pub struct GetMyDefaultAdministratorRightsParams {
 }
 
 impl GetMyDefaultAdministratorRightsParams {
-    /// Construct with the required parameters (none): every option starts unset.    #[must_use]
+    /// Construct with the required parameters (none): every option starts unset.
+    #[must_use]
     pub fn new() -> Self {
-        Self {
-            for_channels: None,
-        }
+        Self { for_channels: None }
     }
 
     /// Sets `Boolean`.
@@ -3819,7 +3837,6 @@ impl GetMyDefaultAdministratorRightsParams {
 ///
 /// Use this method to get the current bot description for the given user language. Returns
 /// BotDescription on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct GetMyDescriptionParams {
     /// A two-letter ISO 639-1 language code or an empty string
@@ -3828,7 +3845,8 @@ pub struct GetMyDescriptionParams {
 }
 
 impl GetMyDescriptionParams {
-    /// Construct with the required parameters (none): every option starts unset.    #[must_use]
+    /// Construct with the required parameters (none): every option starts unset.
+    #[must_use]
     pub fn new() -> Self {
         Self {
             language_code: None,
@@ -3847,7 +3865,6 @@ impl GetMyDescriptionParams {
 ///
 /// Use this method to get the current bot name for the given user language. Returns BotName on
 /// success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct GetMyNameParams {
     /// A two-letter ISO 639-1 language code or an empty string
@@ -3856,7 +3873,8 @@ pub struct GetMyNameParams {
 }
 
 impl GetMyNameParams {
-    /// Construct with the required parameters (none): every option starts unset.    #[must_use]
+    /// Construct with the required parameters (none): every option starts unset.
+    #[must_use]
     pub fn new() -> Self {
         Self {
             language_code: None,
@@ -3875,7 +3893,6 @@ impl GetMyNameParams {
 ///
 /// Use this method to get the current bot short description for the given user language. Returns
 /// BotShortDescription on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct GetMyShortDescriptionParams {
     /// A two-letter ISO 639-1 language code or an empty string
@@ -3884,7 +3901,8 @@ pub struct GetMyShortDescriptionParams {
 }
 
 impl GetMyShortDescriptionParams {
-    /// Construct with the required parameters (none): every option starts unset.    #[must_use]
+    /// Construct with the required parameters (none): every option starts unset.
+    #[must_use]
     pub fn new() -> Self {
         Self {
             language_code: None,
@@ -3903,16 +3921,14 @@ impl GetMyShortDescriptionParams {
 ///
 /// A method to get the current Telegram Stars balance of the bot. Requires no parameters. On success,
 /// returns a StarAmount object.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
-pub struct GetMyStarBalanceParams {
-}
+pub struct GetMyStarBalanceParams {}
 
 impl GetMyStarBalanceParams {
-    /// Construct with the required parameters (none): every option starts unset.    #[must_use]
+    /// Construct with the required parameters (none): every option starts unset.
+    #[must_use]
     pub fn new() -> Self {
-        Self {
-        }
+        Self {}
     }
 }
 
@@ -3920,20 +3936,20 @@ impl GetMyStarBalanceParams {
 ///
 /// Returns the bot's Telegram Star transactions in chronological order. On success, returns a
 /// StarTransactions object.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct GetStarTransactionsParams {
     /// Number of transactions to skip in the response
     #[serde(skip_serializing_if = "Option::is_none")]
     pub offset: Option<i64>,
     /// The maximum number of transactions to be retrieved. Values between 1-100 are accepted. Defaults to
-    /// 100.
+    /// 100\.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub limit: Option<i64>,
 }
 
 impl GetStarTransactionsParams {
-    /// Construct with the required parameters (none): every option starts unset.    #[must_use]
+    /// Construct with the required parameters (none): every option starts unset.
+    #[must_use]
     pub fn new() -> Self {
         Self {
             offset: None,
@@ -3959,7 +3975,6 @@ impl GetStarTransactionsParams {
 /// Parameters for Telegram [`getStickerSet`](https://core.telegram.org/bots/api#getstickerset).
 ///
 /// Use this method to get a sticker set. On success, a StickerSet object is returned.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct GetStickerSetParams {
     /// Name of the sticker set
@@ -3967,11 +3982,10 @@ pub struct GetStickerSetParams {
 }
 
 impl GetStickerSetParams {
-    /// Construct with the required parameters: `name`.    #[must_use]
+    /// Construct with the required parameters: `name`.
+    #[must_use]
     pub fn new(name: impl Into<String>) -> Self {
-        Self {
-            name: name.into(),
-        }
+        Self { name: name.into() }
     }
 }
 
@@ -3979,7 +3993,6 @@ impl GetStickerSetParams {
 ///
 /// Use this method to receive incoming updates using long polling ( wiki ). Returns an Array of
 /// Update objects.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct GetUpdatesParams {
     /// Identifier of the first update to be returned. Must be greater by one than the highest among the
@@ -4009,7 +4022,8 @@ pub struct GetUpdatesParams {
 }
 
 impl GetUpdatesParams {
-    /// Construct with the required parameters (none): every option starts unset.    #[must_use]
+    /// Construct with the required parameters (none): every option starts unset.
+    #[must_use]
     pub fn new() -> Self {
         Self {
             offset: None,
@@ -4052,7 +4066,6 @@ impl GetUpdatesParams {
 ///
 /// Use this method to get the list of boosts added to a chat by a user. Requires administrator rights
 /// in the chat. Returns a UserChatBoosts object.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct GetUserChatBoostsParams {
     /// Unique identifier for the chat or username of the channel in the format @username
@@ -4075,7 +4088,6 @@ impl GetUserChatBoostsParams {
 /// Parameters for Telegram [`getUserGifts`](https://core.telegram.org/bots/api#getusergifts).
 ///
 /// Returns the gifts owned and hosted by a user. Returns OwnedGifts on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct GetUserGiftsParams {
     /// Unique identifier of the user
@@ -4112,7 +4124,8 @@ pub struct GetUserGiftsParams {
 }
 
 impl GetUserGiftsParams {
-    /// Construct with the required parameters: `user_id`.    #[must_use]
+    /// Construct with the required parameters: `user_id`.
+    #[must_use]
     pub fn new(user_id: impl Into<i64>) -> Self {
         Self {
             user_id: user_id.into(),
@@ -4188,7 +4201,6 @@ impl GetUserGiftsParams {
 ///
 /// Use this method to get the last messages from the personal chat (i.e., the chat currently added to
 /// their profile) of a given user. On success, an Array of Message objects is returned.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct GetUserPersonalChatMessagesParams {
     /// Unique identifier for the target user
@@ -4211,7 +4223,6 @@ impl GetUserPersonalChatMessagesParams {
 /// Parameters for Telegram [`getUserProfileAudios`](https://core.telegram.org/bots/api#getuserprofileaudios).
 ///
 /// Use this method to get a list of profile audios for a user. Returns a UserProfileAudios object.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct GetUserProfileAudiosParams {
     /// Unique identifier of the target user
@@ -4225,7 +4236,8 @@ pub struct GetUserProfileAudiosParams {
 }
 
 impl GetUserProfileAudiosParams {
-    /// Construct with the required parameters: `user_id`.    #[must_use]
+    /// Construct with the required parameters: `user_id`.
+    #[must_use]
     pub fn new(user_id: impl Into<i64>) -> Self {
         Self {
             user_id: user_id.into(),
@@ -4252,7 +4264,6 @@ impl GetUserProfileAudiosParams {
 /// Parameters for Telegram [`getUserProfilePhotos`](https://core.telegram.org/bots/api#getuserprofilephotos).
 ///
 /// Use this method to get a list of profile pictures for a user. Returns a UserProfilePhotos object.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct GetUserProfilePhotosParams {
     /// Unique identifier of the target user
@@ -4266,7 +4277,8 @@ pub struct GetUserProfilePhotosParams {
 }
 
 impl GetUserProfilePhotosParams {
-    /// Construct with the required parameters: `user_id`.    #[must_use]
+    /// Construct with the required parameters: `user_id`.
+    #[must_use]
     pub fn new(user_id: impl Into<i64>) -> Self {
         Self {
             user_id: user_id.into(),
@@ -4295,23 +4307,20 @@ impl GetUserProfilePhotosParams {
 /// Use this method to get current webhook status. Requires no parameters. On success, returns a
 /// WebhookInfo object. If the bot is using getUpdates , will return an object with the url field
 /// empty.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
-pub struct GetWebhookInfoParams {
-}
+pub struct GetWebhookInfoParams {}
 
 impl GetWebhookInfoParams {
-    /// Construct with the required parameters (none): every option starts unset.    #[must_use]
+    /// Construct with the required parameters (none): every option starts unset.
+    #[must_use]
     pub fn new() -> Self {
-        Self {
-        }
+        Self {}
     }
 }
 
 /// Parameters for Telegram [`giftPremiumSubscription`](https://core.telegram.org/bots/api#giftpremiumsubscription).
 ///
 /// Gifts a Telegram Premium subscription to the given user. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct GiftPremiumSubscriptionParams {
     /// Unique identifier of the target user who will receive a Telegram Premium subscription
@@ -4340,7 +4349,11 @@ pub struct GiftPremiumSubscriptionParams {
 impl GiftPremiumSubscriptionParams {
     /// Construct with the required parameters: `user_id`, `month_count`, `star_count`.
     #[must_use]
-    pub fn new(user_id: impl Into<i64>, month_count: impl Into<i64>, star_count: impl Into<i64>) -> Self {
+    pub fn new(
+        user_id: impl Into<i64>,
+        month_count: impl Into<i64>,
+        star_count: impl Into<i64>,
+    ) -> Self {
         Self {
             user_id: user_id.into(),
             month_count: month_count.into(),
@@ -4378,7 +4391,6 @@ impl GiftPremiumSubscriptionParams {
 /// Use this method to hide the 'General' topic in a forum supergroup chat. The bot must be an
 /// administrator in the chat for this to work and must have the can_manage_topics administrator
 /// rights. The topic will be automatically closed if it was open. Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct HideGeneralForumTopicParams {
     /// Unique identifier for the target chat or username of the target supergroup in the format @username
@@ -4386,7 +4398,8 @@ pub struct HideGeneralForumTopicParams {
 }
 
 impl HideGeneralForumTopicParams {
-    /// Construct with the required parameters: `chat_id`.    #[must_use]
+    /// Construct with the required parameters: `chat_id`.
+    #[must_use]
     pub fn new(chat_id: impl Into<crate::chat_id::ChatId>) -> Self {
         Self {
             chat_id: chat_id.into(),
@@ -4397,7 +4410,6 @@ impl HideGeneralForumTopicParams {
 /// Parameters for Telegram [`leaveChat`](https://core.telegram.org/bots/api#leavechat).
 ///
 /// Use this method for your bot to leave a group, supergroup or channel. Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct LeaveChatParams {
     /// Unique identifier for the target chat or username of the target supergroup or channel in the
@@ -4407,7 +4419,8 @@ pub struct LeaveChatParams {
 }
 
 impl LeaveChatParams {
-    /// Construct with the required parameters: `chat_id`.    #[must_use]
+    /// Construct with the required parameters: `chat_id`.
+    #[must_use]
     pub fn new(chat_id: impl Into<crate::chat_id::ChatId>) -> Self {
         Self {
             chat_id: chat_id.into(),
@@ -4422,16 +4435,14 @@ impl LeaveChatParams {
 /// receive updates. After a successful call, you can immediately log in on a local server, but will
 /// not be able to log in back to the cloud Bot API server for 10 minutes. Returns True on success.
 /// Requires no parameters.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
-pub struct LogOutParams {
-}
+pub struct LogOutParams {}
 
 impl LogOutParams {
-    /// Construct with the required parameters (none): every option starts unset.    #[must_use]
+    /// Construct with the required parameters (none): every option starts unset.
+    #[must_use]
     pub fn new() -> Self {
-        Self {
-        }
+        Self {}
     }
 }
 
@@ -4441,7 +4452,6 @@ impl LogOutParams {
 /// channel direct messages chats, all non-service messages can be pinned. Conversely, the bot must be
 /// an administrator with the 'can_pin_messages' right or the 'can_edit_messages' right to pin
 /// messages in groups and channels respectively. Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct PinChatMessageParams {
     /// Unique identifier of the business connection on behalf of which the message will be pinned
@@ -4488,7 +4498,6 @@ impl PinChatMessageParams {
 ///
 /// Posts a story on behalf of a managed business account. Requires the can_manage_stories business
 /// bot right. Returns Story on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct PostStoryParams {
     /// Unique identifier of the business connection
@@ -4522,10 +4531,14 @@ pub struct PostStoryParams {
 impl PostStoryParams {
     /// Construct with the required parameters: `business_connection_id`, `content`, `active_period`.
     #[must_use]
-    pub fn new(business_connection_id: impl Into<String>, content: InputStoryContent, active_period: impl Into<i64>) -> Self {
+    pub fn new(
+        business_connection_id: impl Into<String>,
+        content: InputStoryContent,
+        active_period: impl Into<i64>,
+    ) -> Self {
         Self {
             business_connection_id: business_connection_id.into(),
-            content: content,
+            content,
             active_period: active_period.into(),
             caption: None,
             parse_mode: None,
@@ -4584,7 +4597,6 @@ impl PostStoryParams {
 /// Use this method to promote or demote a user in a supergroup or a channel. The bot must be an
 /// administrator in the chat for this to work and must have the appropriate administrator rights.
 /// Pass False for all boolean parameters to demote a user. Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct PromoteChatMemberParams {
     /// Unique identifier for the target chat or username of the target channel in the format @username
@@ -4818,7 +4830,6 @@ impl PromoteChatMemberParams {
 ///
 /// Marks incoming message as read on behalf of a business account. Requires the can_read_messages
 /// business bot right. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct ReadBusinessMessageParams {
     /// Unique identifier of the business connection on behalf of which to read the message
@@ -4833,7 +4844,11 @@ pub struct ReadBusinessMessageParams {
 impl ReadBusinessMessageParams {
     /// Construct with the required parameters: `business_connection_id`, `chat_id`, `message_id`.
     #[must_use]
-    pub fn new(business_connection_id: impl Into<String>, chat_id: impl Into<i64>, message_id: impl Into<i64>) -> Self {
+    pub fn new(
+        business_connection_id: impl Into<String>,
+        chat_id: impl Into<i64>,
+        message_id: impl Into<i64>,
+    ) -> Self {
         Self {
             business_connection_id: business_connection_id.into(),
             chat_id: chat_id.into(),
@@ -4845,7 +4860,6 @@ impl ReadBusinessMessageParams {
 /// Parameters for Telegram [`refundStarPayment`](https://core.telegram.org/bots/api#refundstarpayment).
 ///
 /// Refunds a successful payment in Telegram Stars . Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct RefundStarPaymentParams {
     /// Identifier of the user whose payment will be refunded
@@ -4869,7 +4883,6 @@ impl RefundStarPaymentParams {
 ///
 /// Removes the current profile photo of a managed business account. Requires the
 /// can_edit_profile_photo business bot right. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct RemoveBusinessAccountProfilePhotoParams {
     /// Unique identifier of the business connection
@@ -4882,7 +4895,8 @@ pub struct RemoveBusinessAccountProfilePhotoParams {
 }
 
 impl RemoveBusinessAccountProfilePhotoParams {
-    /// Construct with the required parameters: `business_connection_id`.    #[must_use]
+    /// Construct with the required parameters: `business_connection_id`.
+    #[must_use]
     pub fn new(business_connection_id: impl Into<String>) -> Self {
         Self {
             business_connection_id: business_connection_id.into(),
@@ -4902,7 +4916,6 @@ impl RemoveBusinessAccountProfilePhotoParams {
 ///
 /// Removes verification from a chat that is currently verified on behalf of the organization
 /// represented by the bot. Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct RemoveChatVerificationParams {
     /// Unique identifier for the target chat or username of the target bot or channel in the format
@@ -4911,7 +4924,8 @@ pub struct RemoveChatVerificationParams {
 }
 
 impl RemoveChatVerificationParams {
-    /// Construct with the required parameters: `chat_id`.    #[must_use]
+    /// Construct with the required parameters: `chat_id`.
+    #[must_use]
     pub fn new(chat_id: impl Into<crate::chat_id::ChatId>) -> Self {
         Self {
             chat_id: chat_id.into(),
@@ -4922,16 +4936,14 @@ impl RemoveChatVerificationParams {
 /// Parameters for Telegram [`removeMyProfilePhoto`](https://core.telegram.org/bots/api#removemyprofilephoto).
 ///
 /// Removes the profile photo of the bot. Requires no parameters. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
-pub struct RemoveMyProfilePhotoParams {
-}
+pub struct RemoveMyProfilePhotoParams {}
 
 impl RemoveMyProfilePhotoParams {
-    /// Construct with the required parameters (none): every option starts unset.    #[must_use]
+    /// Construct with the required parameters (none): every option starts unset.
+    #[must_use]
     pub fn new() -> Self {
-        Self {
-        }
+        Self {}
     }
 }
 
@@ -4939,7 +4951,6 @@ impl RemoveMyProfilePhotoParams {
 ///
 /// Removes verification from a user who is currently verified on behalf of the organization
 /// represented by the bot. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct RemoveUserVerificationParams {
     /// Unique identifier of the target user
@@ -4947,7 +4958,8 @@ pub struct RemoveUserVerificationParams {
 }
 
 impl RemoveUserVerificationParams {
-    /// Construct with the required parameters: `user_id`.    #[must_use]
+    /// Construct with the required parameters: `user_id`.
+    #[must_use]
     pub fn new(user_id: impl Into<i64>) -> Self {
         Self {
             user_id: user_id.into(),
@@ -4960,7 +4972,6 @@ impl RemoveUserVerificationParams {
 /// Use this method to reopen a closed topic in a forum supergroup chat. The bot must be an
 /// administrator in the chat for this to work and must have the can_manage_topics administrator
 /// rights, unless it is the creator of the topic. Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct ReopenForumTopicParams {
     /// Unique identifier for the target chat or username of the target supergroup in the format @username
@@ -4972,7 +4983,10 @@ pub struct ReopenForumTopicParams {
 impl ReopenForumTopicParams {
     /// Construct with the required parameters: `chat_id`, `message_thread_id`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, message_thread_id: impl Into<i64>) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        message_thread_id: impl Into<i64>,
+    ) -> Self {
         Self {
             chat_id: chat_id.into(),
             message_thread_id: message_thread_id.into(),
@@ -4985,7 +4999,6 @@ impl ReopenForumTopicParams {
 /// Use this method to reopen a closed 'General' topic in a forum supergroup chat. The bot must be an
 /// administrator in the chat for this to work and must have the can_manage_topics administrator
 /// rights. The topic will be automatically unhidden if it was hidden. Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct ReopenGeneralForumTopicParams {
     /// Unique identifier for the target chat or username of the target supergroup in the format @username
@@ -4993,7 +5006,8 @@ pub struct ReopenGeneralForumTopicParams {
 }
 
 impl ReopenGeneralForumTopicParams {
-    /// Construct with the required parameters: `chat_id`.    #[must_use]
+    /// Construct with the required parameters: `chat_id`.
+    #[must_use]
     pub fn new(chat_id: impl Into<crate::chat_id::ChatId>) -> Self {
         Self {
             chat_id: chat_id.into(),
@@ -5005,7 +5019,6 @@ impl ReopenGeneralForumTopicParams {
 ///
 /// Use this method to revoke the current token of a managed bot and generate a new one. Returns the
 /// new token as String on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct ReplaceManagedBotTokenParams {
     /// User identifier of the managed bot whose token will be replaced
@@ -5013,7 +5026,8 @@ pub struct ReplaceManagedBotTokenParams {
 }
 
 impl ReplaceManagedBotTokenParams {
-    /// Construct with the required parameters: `user_id`.    #[must_use]
+    /// Construct with the required parameters: `user_id`.
+    #[must_use]
     pub fn new(user_id: impl Into<i64>) -> Self {
         Self {
             user_id: user_id.into(),
@@ -5026,7 +5040,6 @@ impl ReplaceManagedBotTokenParams {
 /// Use this method to replace an existing sticker in a sticker set with a new one. The method is
 /// equivalent to calling deleteStickerFromSet , then addStickerToSet , then setStickerPositionInSet .
 /// Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct ReplaceStickerInSetParams {
     /// User identifier of the sticker set owner
@@ -5043,12 +5056,17 @@ pub struct ReplaceStickerInSetParams {
 impl ReplaceStickerInSetParams {
     /// Construct with the required parameters: `user_id`, `name`, `old_sticker`, `sticker`.
     #[must_use]
-    pub fn new(user_id: impl Into<i64>, name: impl Into<String>, old_sticker: impl Into<String>, sticker: InputSticker) -> Self {
+    pub fn new(
+        user_id: impl Into<i64>,
+        name: impl Into<String>,
+        old_sticker: impl Into<String>,
+        sticker: InputSticker,
+    ) -> Self {
         Self {
             user_id: user_id.into(),
             name: name.into(),
             old_sticker: old_sticker.into(),
-            sticker: sticker,
+            sticker,
         }
     }
 }
@@ -5059,7 +5077,6 @@ impl ReplaceStickerInSetParams {
 /// accounts must be managed by the same bot, and the story on the source account must have been
 /// posted (or reposted) by the bot. Requires the can_manage_stories business bot right for both
 /// business accounts. Returns Story on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct RepostStoryParams {
     /// Unique identifier of the business connection
@@ -5082,7 +5099,12 @@ pub struct RepostStoryParams {
 impl RepostStoryParams {
     /// Construct with the required parameters: `business_connection_id`, `from_chat_id`, `from_story_id`, `active_period`.
     #[must_use]
-    pub fn new(business_connection_id: impl Into<String>, from_chat_id: impl Into<i64>, from_story_id: impl Into<i64>, active_period: impl Into<i64>) -> Self {
+    pub fn new(
+        business_connection_id: impl Into<String>,
+        from_chat_id: impl Into<i64>,
+        from_story_id: impl Into<i64>,
+        active_period: impl Into<i64>,
+    ) -> Self {
         Self {
             business_connection_id: business_connection_id.into(),
             from_chat_id: from_chat_id.into(),
@@ -5113,7 +5135,6 @@ impl RepostStoryParams {
 /// Use this method to restrict a user in a supergroup. The bot must be an administrator in the
 /// supergroup for this to work and must have the appropriate administrator rights. Pass True for all
 /// permissions to lift restrictions from a user. Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct RestrictChatMemberParams {
     /// Unique identifier for the target chat or username of the target supergroup in the format @username
@@ -5139,11 +5160,15 @@ pub struct RestrictChatMemberParams {
 impl RestrictChatMemberParams {
     /// Construct with the required parameters: `chat_id`, `user_id`, `permissions`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, user_id: impl Into<i64>, permissions: ChatPermissions) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        user_id: impl Into<i64>,
+        permissions: ChatPermissions,
+    ) -> Self {
         Self {
             chat_id: chat_id.into(),
             user_id: user_id.into(),
-            permissions: permissions,
+            permissions,
             use_independent_chat_permissions: None,
             until_date: None,
         }
@@ -5170,7 +5195,6 @@ impl RestrictChatMemberParams {
 /// link is automatically generated. The bot must be an administrator in the chat for this to work and
 /// must have the appropriate administrator rights. Returns the revoked invite link as ChatInviteLink
 /// object.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct RevokeChatInviteLinkParams {
     /// Unique identifier of the target chat or username of the target channel in the format @username
@@ -5193,7 +5217,6 @@ impl RevokeChatInviteLinkParams {
 /// Parameters for Telegram [`savePreparedInlineMessage`](https://core.telegram.org/bots/api#savepreparedinlinemessage).
 ///
 /// Stores a message that can be sent by a user of a Mini App. Returns a PreparedInlineMessage object.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SavePreparedInlineMessageParams {
     /// Unique identifier of the target user that can use the prepared message
@@ -5220,7 +5243,7 @@ impl SavePreparedInlineMessageParams {
     pub fn new(user_id: impl Into<i64>, result: InlineQueryResult) -> Self {
         Self {
             user_id: user_id.into(),
-            result: result,
+            result,
             allow_user_chats: None,
             allow_bot_chats: None,
             allow_group_chats: None,
@@ -5261,7 +5284,6 @@ impl SavePreparedInlineMessageParams {
 ///
 /// Stores a keyboard button that can be used by a user within a Mini App. Returns a
 /// PreparedKeyboardButton object.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct SavePreparedKeyboardButtonParams {
     /// Unique identifier of the target user that can use the button
@@ -5277,7 +5299,7 @@ impl SavePreparedKeyboardButtonParams {
     pub fn new(user_id: impl Into<i64>, button: KeyboardButton) -> Self {
         Self {
             user_id: user_id.into(),
-            button: button,
+            button,
         }
     }
 }
@@ -5287,7 +5309,6 @@ impl SavePreparedKeyboardButtonParams {
 /// Use this method to send animation files (GIF or H.264/MPEG-4 AVC video without sound). On success,
 /// the sent Message is returned. Bots can currently send animation files of up to 50 MB in size, this
 /// limit may be changed in the future.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SendAnimationParams {
     /// Unique identifier of the business connection on behalf of which the message will be sent
@@ -5375,14 +5396,17 @@ pub struct SendAnimationParams {
 impl SendAnimationParams {
     /// Construct with the required parameters: `chat_id`, `animation`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, animation: crate::input_file::InputFile) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        animation: crate::input_file::InputFile,
+    ) -> Self {
         Self {
             business_connection_id: None,
             chat_id: chat_id.into(),
             message_thread_id: None,
             direct_messages_topic_id: None,
             ephemeral_message_parameters: None,
-            animation: animation,
+            animation,
             duration: None,
             width: None,
             height: None,
@@ -5549,7 +5573,6 @@ impl SendAnimationParams {
 /// player. Your audio must be in the .MP3 or .M4A format. On success, the sent Message is returned.
 /// Bots can currently send audio files of up to 50 MB in size, this limit may be changed in the
 /// future.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SendAudioParams {
     /// Unique identifier of the business connection on behalf of which the message will be sent
@@ -5630,14 +5653,17 @@ pub struct SendAudioParams {
 impl SendAudioParams {
     /// Construct with the required parameters: `chat_id`, `audio`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, audio: crate::input_file::InputFile) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        audio: crate::input_file::InputFile,
+    ) -> Self {
         Self {
             business_connection_id: None,
             chat_id: chat_id.into(),
             message_thread_id: None,
             direct_messages_topic_id: None,
             ephemeral_message_parameters: None,
-            audio: audio,
+            audio,
             caption: None,
             parse_mode: None,
             caption_entities: None,
@@ -5787,7 +5813,6 @@ impl SendAudioParams {
 /// Use this method when you need to tell the user that something is happening on the bot's side. The
 /// status is set for 5 seconds or less (when a message arrives from your bot, Telegram clients clear
 /// its typing status). Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SendChatActionParams {
     /// Unique identifier of the business connection on behalf of which the action will be sent
@@ -5840,7 +5865,6 @@ impl SendChatActionParams {
 /// Use this method to process a received chat join request query by showing a Mini App to the user
 /// before deciding the outcome. Call answerChatJoinRequestQuery to resolve the join request query
 /// based on the user interaction with the Mini App. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct SendChatJoinRequestWebAppParams {
     /// Unique identifier of the join request query
@@ -5852,7 +5876,10 @@ pub struct SendChatJoinRequestWebAppParams {
 impl SendChatJoinRequestWebAppParams {
     /// Construct with the required parameters: `chat_join_request_query_id`, `web_app_url`.
     #[must_use]
-    pub fn new(chat_join_request_query_id: impl Into<String>, web_app_url: impl Into<String>) -> Self {
+    pub fn new(
+        chat_join_request_query_id: impl Into<String>,
+        web_app_url: impl Into<String>,
+    ) -> Self {
         Self {
             chat_join_request_query_id: chat_join_request_query_id.into(),
             web_app_url: web_app_url.into(),
@@ -5864,7 +5891,6 @@ impl SendChatJoinRequestWebAppParams {
 ///
 /// Use this method to send a checklist on behalf of a connected business account. On success, the
 /// sent Message is returned.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SendChecklistParams {
     /// Unique identifier of the business connection on behalf of which the message will be sent
@@ -5893,11 +5919,15 @@ pub struct SendChecklistParams {
 impl SendChecklistParams {
     /// Construct with the required parameters: `business_connection_id`, `chat_id`, `checklist`.
     #[must_use]
-    pub fn new(business_connection_id: impl Into<String>, chat_id: impl Into<crate::chat_id::ChatId>, checklist: InputChecklist) -> Self {
+    pub fn new(
+        business_connection_id: impl Into<String>,
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        checklist: InputChecklist,
+    ) -> Self {
         Self {
             business_connection_id: business_connection_id.into(),
             chat_id: chat_id.into(),
-            checklist: checklist,
+            checklist,
             disable_notification: None,
             protect_content: None,
             message_effect_id: None,
@@ -5945,7 +5975,6 @@ impl SendChecklistParams {
 /// Parameters for Telegram [`sendContact`](https://core.telegram.org/bots/api#sendcontact).
 ///
 /// Use this method to send phone contacts. On success, the sent Message is returned.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SendContactParams {
     /// Unique identifier of the business connection on behalf of which the message will be sent
@@ -6005,7 +6034,11 @@ pub struct SendContactParams {
 impl SendContactParams {
     /// Construct with the required parameters: `chat_id`, `phone_number`, `first_name`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, phone_number: impl Into<String>, first_name: impl Into<String>) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        phone_number: impl Into<String>,
+        first_name: impl Into<String>,
+    ) -> Self {
         Self {
             business_connection_id: None,
             chat_id: chat_id.into(),
@@ -6122,7 +6155,6 @@ impl SendContactParams {
 ///
 /// Use this method to send an animated emoji that will display a random value. On success, the sent
 /// Message is returned.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SendDiceParams {
     /// Unique identifier of the business connection on behalf of which the message will be sent
@@ -6172,7 +6204,8 @@ pub struct SendDiceParams {
 }
 
 impl SendDiceParams {
-    /// Construct with the required parameters: `chat_id`.    #[must_use]
+    /// Construct with the required parameters: `chat_id`.
+    #[must_use]
     pub fn new(chat_id: impl Into<crate::chat_id::ChatId>) -> Self {
         Self {
             business_connection_id: None,
@@ -6272,7 +6305,6 @@ impl SendDiceParams {
 ///
 /// Use this method to send general files. On success, the sent Message is returned. Bots can
 /// currently send files of any type of up to 50 MB in size, this limit may be changed in the future.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SendDocumentParams {
     /// Unique identifier of the business connection on behalf of which the message will be sent
@@ -6348,14 +6380,17 @@ pub struct SendDocumentParams {
 impl SendDocumentParams {
     /// Construct with the required parameters: `chat_id`, `document`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, document: crate::input_file::InputFile) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        document: crate::input_file::InputFile,
+    ) -> Self {
         Self {
             business_connection_id: None,
             chat_id: chat_id.into(),
             message_thread_id: None,
             direct_messages_topic_id: None,
             ephemeral_message_parameters: None,
-            document: document,
+            document,
             thumbnail: None,
             caption: None,
             parse_mode: None,
@@ -6487,7 +6522,6 @@ impl SendDocumentParams {
 /// Parameters for Telegram [`sendGame`](https://core.telegram.org/bots/api#sendgame).
 ///
 /// Use this method to send a game. On success, the sent Message is returned.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SendGameParams {
     /// Unique identifier of the business connection on behalf of which the message will be sent
@@ -6528,7 +6562,10 @@ pub struct SendGameParams {
 impl SendGameParams {
     /// Construct with the required parameters: `chat_id`, `game_short_name`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, game_short_name: impl Into<String>) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        game_short_name: impl Into<String>,
+    ) -> Self {
         Self {
             business_connection_id: None,
             chat_id: chat_id.into(),
@@ -6604,7 +6641,6 @@ impl SendGameParams {
 ///
 /// Sends a gift to the given user or channel chat. The gift can't be converted to Telegram Stars by
 /// the receiver. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct SendGiftParams {
     /// Required if chat_id is not specified. Unique identifier of the target user who will receive the
@@ -6637,7 +6673,8 @@ pub struct SendGiftParams {
 }
 
 impl SendGiftParams {
-    /// Construct with the required parameters: `gift_id`.    #[must_use]
+    /// Construct with the required parameters: `gift_id`.
+    #[must_use]
     pub fn new(gift_id: impl Into<String>) -> Self {
         Self {
             user_id: None,
@@ -6696,7 +6733,6 @@ impl SendGiftParams {
 /// Parameters for Telegram [`sendInvoice`](https://core.telegram.org/bots/api#sendinvoice).
 ///
 /// Use this method to send invoices. On success, the sent Message is returned.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SendInvoiceParams {
     /// Unique identifier for the target chat or username of the target bot, supergroup or channel in the
@@ -6821,7 +6857,14 @@ pub struct SendInvoiceParams {
 impl SendInvoiceParams {
     /// Construct with the required parameters: `chat_id`, `title`, `description`, `payload`, `currency`, `prices`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, title: impl Into<String>, description: impl Into<String>, payload: impl Into<String>, currency: impl Into<String>, prices: Vec<LabeledPrice>) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        title: impl Into<String>,
+        description: impl Into<String>,
+        payload: impl Into<String>,
+        currency: impl Into<String>,
+        prices: Vec<LabeledPrice>,
+    ) -> Self {
         Self {
             chat_id: chat_id.into(),
             message_thread_id: None,
@@ -6831,7 +6874,7 @@ impl SendInvoiceParams {
             payload: payload.into(),
             provider_token: None,
             currency: currency.into(),
-            prices: prices,
+            prices,
             max_tip_amount: None,
             suggested_tip_amounts: None,
             start_parameter: None,
@@ -7036,7 +7079,6 @@ impl SendInvoiceParams {
 /// Parameters for Telegram [`sendLivePhoto`](https://core.telegram.org/bots/api#sendlivephoto).
 ///
 /// Use this method to send live photos. On success, the sent Message is returned.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SendLivePhotoParams {
     /// Unique identifier of the business connection on behalf of which the message will be sent
@@ -7112,15 +7154,19 @@ pub struct SendLivePhotoParams {
 impl SendLivePhotoParams {
     /// Construct with the required parameters: `chat_id`, `live_photo`, `photo`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, live_photo: crate::input_file::InputFile, photo: crate::input_file::InputFile) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        live_photo: crate::input_file::InputFile,
+        photo: crate::input_file::InputFile,
+    ) -> Self {
         Self {
             business_connection_id: None,
             chat_id: chat_id.into(),
             message_thread_id: None,
             direct_messages_topic_id: None,
             ephemeral_message_parameters: None,
-            live_photo: live_photo,
-            photo: photo,
+            live_photo,
+            photo,
             caption: None,
             parse_mode: None,
             caption_entities: None,
@@ -7252,7 +7298,6 @@ impl SendLivePhotoParams {
 /// Parameters for Telegram [`sendLocation`](https://core.telegram.org/bots/api#sendlocation).
 ///
 /// Use this method to send point on the map. On success, the sent Message is returned.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SendLocationParams {
     /// Unique identifier of the business connection on behalf of which the message will be sent
@@ -7322,7 +7367,11 @@ pub struct SendLocationParams {
 impl SendLocationParams {
     /// Construct with the required parameters: `chat_id`, `latitude`, `longitude`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, latitude: impl Into<f64>, longitude: impl Into<f64>) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        latitude: impl Into<f64>,
+        longitude: impl Into<f64>,
+    ) -> Self {
         Self {
             business_connection_id: None,
             chat_id: chat_id.into(),
@@ -7456,7 +7505,6 @@ impl SendLocationParams {
 /// Use this method to send a group of photos, live photos, videos, documents or audios as an album.
 /// Documents and audio files can be only grouped in an album with messages of the same type. On
 /// success, an Array of Message objects that were sent is returned.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SendMediaGroupParams {
     /// Unique identifier of the business connection on behalf of which the message will be sent
@@ -7474,7 +7522,7 @@ pub struct SendMediaGroupParams {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub direct_messages_topic_id: Option<i64>,
     /// A JSON-serialized Array describing messages to be sent, must include 2-10 items
-    pub media: Vec<InputMedia>,
+    pub media: Vec<InputMediaAudioUnion>,
     /// Sends messages silently . Users will receive a notification with no sound.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub disable_notification: Option<bool>,
@@ -7496,13 +7544,16 @@ pub struct SendMediaGroupParams {
 impl SendMediaGroupParams {
     /// Construct with the required parameters: `chat_id`, `media`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, media: Vec<InputMedia>) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        media: Vec<InputMediaAudioUnion>,
+    ) -> Self {
         Self {
             business_connection_id: None,
             chat_id: chat_id.into(),
             message_thread_id: None,
             direct_messages_topic_id: None,
-            media: media,
+            media,
             disable_notification: None,
             protect_content: None,
             allow_paid_broadcast: None,
@@ -7571,7 +7622,6 @@ impl SendMediaGroupParams {
 /// Parameters for Telegram [`sendMessage`](https://core.telegram.org/bots/api#sendmessage).
 ///
 /// Use this method to send text messages. On success, the sent Message is returned.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SendMessageParams {
     /// Unique identifier of the business connection on behalf of which the message will be sent
@@ -7759,7 +7809,6 @@ impl SendMessageParams {
 /// that the streamed draft is ephemeral and acts as a temporary 30-second preview - once the output
 /// is finalized, you must call sendMessage with the complete message to persist it in the user's
 /// chat. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct SendMessageDraftParams {
     /// Unique identifier for the target private chat
@@ -7854,7 +7903,6 @@ impl SendMessageDraftParams {
 /// Parameters for Telegram [`sendPaidMedia`](https://core.telegram.org/bots/api#sendpaidmedia).
 ///
 /// Use this method to send paid media. On success, the sent Message is returned.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SendPaidMediaParams {
     /// Unique identifier of the business connection on behalf of which the message will be sent
@@ -7920,14 +7968,18 @@ pub struct SendPaidMediaParams {
 impl SendPaidMediaParams {
     /// Construct with the required parameters: `chat_id`, `star_count`, `media`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, star_count: impl Into<i64>, media: Vec<InputPaidMedia>) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        star_count: impl Into<i64>,
+        media: Vec<InputPaidMedia>,
+    ) -> Self {
         Self {
             business_connection_id: None,
             chat_id: chat_id.into(),
             message_thread_id: None,
             direct_messages_topic_id: None,
             star_count: star_count.into(),
-            media: media,
+            media,
             payload: None,
             caption: None,
             parse_mode: None,
@@ -8044,7 +8096,6 @@ impl SendPaidMediaParams {
 /// Parameters for Telegram [`sendPhoto`](https://core.telegram.org/bots/api#sendphoto).
 ///
 /// Use this method to send photos. On success, the sent Message is returned.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SendPhotoParams {
     /// Unique identifier of the business connection on behalf of which the message will be sent
@@ -8117,14 +8168,17 @@ pub struct SendPhotoParams {
 impl SendPhotoParams {
     /// Construct with the required parameters: `chat_id`, `photo`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, photo: crate::input_file::InputFile) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        photo: crate::input_file::InputFile,
+    ) -> Self {
         Self {
             business_connection_id: None,
             chat_id: chat_id.into(),
             message_thread_id: None,
             direct_messages_topic_id: None,
             ephemeral_message_parameters: None,
-            photo: photo,
+            photo,
             caption: None,
             parse_mode: None,
             caption_entities: None,
@@ -8256,7 +8310,6 @@ impl SendPhotoParams {
 /// Parameters for Telegram [`sendPoll`](https://core.telegram.org/bots/api#sendpoll).
 ///
 /// Use this method to send a native poll. On success, the sent Message is returned.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SendPollParams {
     /// Unique identifier of the business connection on behalf of which the message will be sent
@@ -8381,7 +8434,11 @@ pub struct SendPollParams {
 impl SendPollParams {
     /// Construct with the required parameters: `chat_id`, `question`, `options`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, question: impl Into<String>, options: Vec<InputPollOption>) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        question: impl Into<String>,
+        options: Vec<InputPollOption>,
+    ) -> Self {
         Self {
             business_connection_id: None,
             chat_id: chat_id.into(),
@@ -8389,7 +8446,7 @@ impl SendPollParams {
             question: question.into(),
             question_parse_mode: None,
             question_entities: None,
-            options: options,
+            options,
             is_anonymous: None,
             r#type: None,
             allows_multiple_answers: None,
@@ -8643,7 +8700,6 @@ impl SendPollParams {
 /// Use this method to send rich messages. If the message contains a block with a media element, then
 /// the bot must have the right to send the media to the chat. On success, the sent Message is
 /// returned.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SendRichMessageParams {
     /// Unique identifier of the business connection on behalf of which the message will be sent. Bot can
@@ -8704,7 +8760,7 @@ impl SendRichMessageParams {
             message_thread_id: None,
             direct_messages_topic_id: None,
             ephemeral_message_parameters: None,
-            rich_message: rich_message,
+            rich_message,
             disable_notification: None,
             protect_content: None,
             allow_paid_broadcast: None,
@@ -8799,7 +8855,6 @@ impl SendRichMessageParams {
 /// Note that the streamed draft is ephemeral and acts as a temporary 30-second preview - once the
 /// output is finalized, you must call sendRichMessage with the complete message to persist it in the
 /// user's chat. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct SendRichMessageDraftParams {
     /// Unique identifier for the target private chat
@@ -8827,12 +8882,16 @@ pub struct SendRichMessageDraftParams {
 impl SendRichMessageDraftParams {
     /// Construct with the required parameters: `chat_id`, `draft_id`, `rich_message`.
     #[must_use]
-    pub fn new(chat_id: impl Into<i64>, draft_id: impl Into<i64>, rich_message: InputRichMessage) -> Self {
+    pub fn new(
+        chat_id: impl Into<i64>,
+        draft_id: impl Into<i64>,
+        rich_message: InputRichMessage,
+    ) -> Self {
         Self {
             chat_id: chat_id.into(),
             message_thread_id: None,
             draft_id: draft_id.into(),
-            rich_message: rich_message,
+            rich_message,
             can_stop: None,
             keep_on_stop: None,
         }
@@ -8864,7 +8923,6 @@ impl SendRichMessageDraftParams {
 ///
 /// Use this method to send static .WEBP, animated .TGS, or video .WEBM stickers. On success, the sent
 /// Message is returned.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SendStickerParams {
     /// Unique identifier of the business connection on behalf of which the message will be sent
@@ -8922,14 +8980,17 @@ pub struct SendStickerParams {
 impl SendStickerParams {
     /// Construct with the required parameters: `chat_id`, `sticker`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, sticker: crate::input_file::InputFile) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        sticker: crate::input_file::InputFile,
+    ) -> Self {
         Self {
             business_connection_id: None,
             chat_id: chat_id.into(),
             message_thread_id: None,
             direct_messages_topic_id: None,
             ephemeral_message_parameters: None,
-            sticker: sticker,
+            sticker,
             emoji: None,
             disable_notification: None,
             protect_content: None,
@@ -9029,7 +9090,6 @@ impl SendStickerParams {
 /// Parameters for Telegram [`sendVenue`](https://core.telegram.org/bots/api#sendvenue).
 ///
 /// Use this method to send information about a venue. On success, the sent Message is returned.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SendVenueParams {
     /// Unique identifier of the business connection on behalf of which the message will be sent
@@ -9100,7 +9160,13 @@ pub struct SendVenueParams {
 impl SendVenueParams {
     /// Construct with the required parameters: `chat_id`, `latitude`, `longitude`, `title`, `address`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, latitude: impl Into<f64>, longitude: impl Into<f64>, title: impl Into<String>, address: impl Into<String>) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        latitude: impl Into<f64>,
+        longitude: impl Into<f64>,
+        title: impl Into<String>,
+        address: impl Into<String>,
+    ) -> Self {
         Self {
             business_connection_id: None,
             chat_id: chat_id.into(),
@@ -9236,7 +9302,6 @@ impl SendVenueParams {
 /// Use this method to send video files, Telegram clients support MPEG4 videos (other formats may be
 /// sent as Document ). On success, the sent Message is returned. Bots can currently send video files
 /// of up to 50 MB in size, this limit may be changed in the future.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SendVideoParams {
     /// Unique identifier of the business connection on behalf of which the message will be sent
@@ -9336,14 +9401,17 @@ pub struct SendVideoParams {
 impl SendVideoParams {
     /// Construct with the required parameters: `chat_id`, `video`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, video: crate::input_file::InputFile) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        video: crate::input_file::InputFile,
+    ) -> Self {
         Self {
             business_connection_id: None,
             chat_id: chat_id.into(),
             message_thread_id: None,
             direct_messages_topic_id: None,
             ephemeral_message_parameters: None,
-            video: video,
+            video,
             duration: None,
             width: None,
             height: None,
@@ -9532,7 +9600,6 @@ impl SendVideoParams {
 ///
 /// Use this method to send a rounded square MPEG4 video of up to 1 minute long. On success, the sent
 /// Message is returned.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SendVideoNoteParams {
     /// Unique identifier of the business connection on behalf of which the message will be sent
@@ -9600,14 +9667,17 @@ pub struct SendVideoNoteParams {
 impl SendVideoNoteParams {
     /// Construct with the required parameters: `chat_id`, `video_note`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, video_note: crate::input_file::InputFile) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        video_note: crate::input_file::InputFile,
+    ) -> Self {
         Self {
             business_connection_id: None,
             chat_id: chat_id.into(),
             message_thread_id: None,
             direct_messages_topic_id: None,
             ephemeral_message_parameters: None,
-            video_note: video_note,
+            video_note,
             duration: None,
             length: None,
             thumbnail: None,
@@ -9727,7 +9797,6 @@ impl SendVideoNoteParams {
 /// in .MP3 format, or in .M4A format (other formats may be sent as Audio or Document ). On success,
 /// the sent Message is returned. Bots can currently send voice messages of up to 50 MB in size, this
 /// limit may be changed in the future.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SendVoiceParams {
     /// Unique identifier of the business connection on behalf of which the message will be sent
@@ -9794,14 +9863,17 @@ pub struct SendVoiceParams {
 impl SendVoiceParams {
     /// Construct with the required parameters: `chat_id`, `voice`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, voice: crate::input_file::InputFile) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        voice: crate::input_file::InputFile,
+    ) -> Self {
         Self {
             business_connection_id: None,
             chat_id: chat_id.into(),
             message_thread_id: None,
             direct_messages_topic_id: None,
             ephemeral_message_parameters: None,
-            voice: voice,
+            voice,
             caption: None,
             parse_mode: None,
             caption_entities: None,
@@ -9926,7 +9998,6 @@ impl SendVoiceParams {
 ///
 /// Changes the bio of a managed business account. Requires the can_change_bio business bot right.
 /// Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct SetBusinessAccountBioParams {
     /// Unique identifier of the business connection
@@ -9937,7 +10008,8 @@ pub struct SetBusinessAccountBioParams {
 }
 
 impl SetBusinessAccountBioParams {
-    /// Construct with the required parameters: `business_connection_id`.    #[must_use]
+    /// Construct with the required parameters: `business_connection_id`.
+    #[must_use]
     pub fn new(business_connection_id: impl Into<String>) -> Self {
         Self {
             business_connection_id: business_connection_id.into(),
@@ -9957,7 +10029,6 @@ impl SetBusinessAccountBioParams {
 ///
 /// Changes the privacy settings pertaining to incoming gifts in a managed business account. Requires
 /// the can_change_gift_settings business bot right. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct SetBusinessAccountGiftSettingsParams {
     /// Unique identifier of the business connection
@@ -9972,11 +10043,15 @@ pub struct SetBusinessAccountGiftSettingsParams {
 impl SetBusinessAccountGiftSettingsParams {
     /// Construct with the required parameters: `business_connection_id`, `show_gift_button`, `accepted_gift_types`.
     #[must_use]
-    pub fn new(business_connection_id: impl Into<String>, show_gift_button: bool, accepted_gift_types: AcceptedGiftTypes) -> Self {
+    pub fn new(
+        business_connection_id: impl Into<String>,
+        show_gift_button: bool,
+        accepted_gift_types: AcceptedGiftTypes,
+    ) -> Self {
         Self {
             business_connection_id: business_connection_id.into(),
-            show_gift_button: show_gift_button,
-            accepted_gift_types: accepted_gift_types,
+            show_gift_button,
+            accepted_gift_types,
         }
     }
 }
@@ -9985,7 +10060,6 @@ impl SetBusinessAccountGiftSettingsParams {
 ///
 /// Changes the first and last name of a managed business account. Requires the can_change_name
 /// business bot right. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct SetBusinessAccountNameParams {
     /// Unique identifier of the business connection
@@ -10020,7 +10094,6 @@ impl SetBusinessAccountNameParams {
 ///
 /// Changes the profile photo of a managed business account. Requires the can_edit_profile_photo
 /// business bot right. Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SetBusinessAccountProfilePhotoParams {
     /// Unique identifier of the business connection
@@ -10039,7 +10112,7 @@ impl SetBusinessAccountProfilePhotoParams {
     pub fn new(business_connection_id: impl Into<String>, photo: InputProfilePhoto) -> Self {
         Self {
             business_connection_id: business_connection_id.into(),
-            photo: photo,
+            photo,
             is_public: None,
         }
     }
@@ -10056,7 +10129,6 @@ impl SetBusinessAccountProfilePhotoParams {
 ///
 /// Changes the username of a managed business account. Requires the can_change_username business bot
 /// right. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct SetBusinessAccountUsernameParams {
     /// Unique identifier of the business connection
@@ -10067,7 +10139,8 @@ pub struct SetBusinessAccountUsernameParams {
 }
 
 impl SetBusinessAccountUsernameParams {
-    /// Construct with the required parameters: `business_connection_id`.    #[must_use]
+    /// Construct with the required parameters: `business_connection_id`.
+    #[must_use]
     pub fn new(business_connection_id: impl Into<String>) -> Self {
         Self {
             business_connection_id: business_connection_id.into(),
@@ -10087,7 +10160,6 @@ impl SetBusinessAccountUsernameParams {
 ///
 /// Use this method to set a custom title for an administrator in a supergroup promoted by the bot.
 /// Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SetChatAdministratorCustomTitleParams {
     /// Unique identifier for the target chat or username of the target supergroup in the format @username
@@ -10101,7 +10173,11 @@ pub struct SetChatAdministratorCustomTitleParams {
 impl SetChatAdministratorCustomTitleParams {
     /// Construct with the required parameters: `chat_id`, `user_id`, `custom_title`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, user_id: impl Into<i64>, custom_title: impl Into<String>) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        user_id: impl Into<i64>,
+        custom_title: impl Into<String>,
+    ) -> Self {
         Self {
             chat_id: chat_id.into(),
             user_id: user_id.into(),
@@ -10115,7 +10191,6 @@ impl SetChatAdministratorCustomTitleParams {
 /// Use this method to change the description of a group, a supergroup or a channel. The bot must be
 /// an administrator in the chat for this to work and must have the appropriate administrator rights.
 /// Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SetChatDescriptionParams {
     /// Unique identifier for the target chat or username of the target channel in the format @username
@@ -10126,7 +10201,8 @@ pub struct SetChatDescriptionParams {
 }
 
 impl SetChatDescriptionParams {
-    /// Construct with the required parameters: `chat_id`.    #[must_use]
+    /// Construct with the required parameters: `chat_id`.
+    #[must_use]
     pub fn new(chat_id: impl Into<crate::chat_id::ChatId>) -> Self {
         Self {
             chat_id: chat_id.into(),
@@ -10147,7 +10223,6 @@ impl SetChatDescriptionParams {
 /// Use this method to set a tag for a regular member in a group or a supergroup. The bot must be an
 /// administrator in the chat for this to work and must have the can_manage_tags administrator right.
 /// Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SetChatMemberTagParams {
     /// Unique identifier for the target chat or username of the target supergroup in the format @username
@@ -10182,7 +10257,6 @@ impl SetChatMemberTagParams {
 ///
 /// Use this method to change the bot's menu button in a private chat, or the default menu button.
 /// Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct SetChatMenuButtonParams {
     /// Unique identifier for the target private chat. If not specified, the bot's default menu button
@@ -10195,7 +10269,8 @@ pub struct SetChatMenuButtonParams {
 }
 
 impl SetChatMenuButtonParams {
-    /// Construct with the required parameters (none): every option starts unset.    #[must_use]
+    /// Construct with the required parameters (none): every option starts unset.
+    #[must_use]
     pub fn new() -> Self {
         Self {
             chat_id: None,
@@ -10223,7 +10298,6 @@ impl SetChatMenuButtonParams {
 /// Use this method to set default chat permissions for all members. The bot must be an administrator
 /// in the group or a supergroup for this to work and must have the can_restrict_members administrator
 /// rights. Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SetChatPermissionsParams {
     /// Unique identifier for the target chat or username of the target supergroup in the format @username
@@ -10245,7 +10319,7 @@ impl SetChatPermissionsParams {
     pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, permissions: ChatPermissions) -> Self {
         Self {
             chat_id: chat_id.into(),
-            permissions: permissions,
+            permissions,
             use_independent_chat_permissions: None,
         }
     }
@@ -10263,22 +10337,24 @@ impl SetChatPermissionsParams {
 /// Use this method to set a new profile photo for the chat. Photos can't be changed for private
 /// chats. The bot must be an administrator in the chat for this to work and must have the appropriate
 /// administrator rights. Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SetChatPhotoParams {
     /// Unique identifier for the target chat or username of the target channel in the format @username
     pub chat_id: crate::chat_id::ChatId,
     /// New chat photo, uploaded using multipart/form-data
-    pub photo: InputFile,
+    pub photo: crate::input_file::InputFile,
 }
 
 impl SetChatPhotoParams {
     /// Construct with the required parameters: `chat_id`, `photo`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, photo: InputFile) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        photo: crate::input_file::InputFile,
+    ) -> Self {
         Self {
             chat_id: chat_id.into(),
-            photo: photo,
+            photo,
         }
     }
 }
@@ -10289,7 +10365,6 @@ impl SetChatPhotoParams {
 /// in the chat for this to work and must have the appropriate administrator rights. Use the field
 /// can_set_sticker_set optionally returned in getChat requests to check if the bot can use this
 /// method. Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SetChatStickerSetParams {
     /// Unique identifier for the target chat or username of the target supergroup in the format @username
@@ -10301,7 +10376,10 @@ pub struct SetChatStickerSetParams {
 impl SetChatStickerSetParams {
     /// Construct with the required parameters: `chat_id`, `sticker_set_name`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, sticker_set_name: impl Into<String>) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        sticker_set_name: impl Into<String>,
+    ) -> Self {
         Self {
             chat_id: chat_id.into(),
             sticker_set_name: sticker_set_name.into(),
@@ -10314,7 +10392,6 @@ impl SetChatStickerSetParams {
 /// Use this method to change the title of a chat. Titles can't be changed for private chats. The bot
 /// must be an administrator in the chat for this to work and must have the appropriate administrator
 /// rights. Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SetChatTitleParams {
     /// Unique identifier for the target chat or username of the target channel in the format @username
@@ -10337,7 +10414,6 @@ impl SetChatTitleParams {
 /// Parameters for Telegram [`setCustomEmojiStickerSetThumbnail`](https://core.telegram.org/bots/api#setcustomemojistickersetthumbnail).
 ///
 /// Use this method to set the thumbnail of a custom emoji sticker set. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct SetCustomEmojiStickerSetThumbnailParams {
     /// Sticker set name
@@ -10349,7 +10425,8 @@ pub struct SetCustomEmojiStickerSetThumbnailParams {
 }
 
 impl SetCustomEmojiStickerSetThumbnailParams {
-    /// Construct with the required parameters: `name`.    #[must_use]
+    /// Construct with the required parameters: `name`.
+    #[must_use]
     pub fn new(name: impl Into<String>) -> Self {
         Self {
             name: name.into(),
@@ -10371,7 +10448,6 @@ impl SetCustomEmojiStickerSetThumbnailParams {
 /// message is not an inline message, the Message is returned, otherwise True is returned. Returns an
 /// error, if the new score is not greater than the user's current score in the chat and force is
 /// False .
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct SetGameScoreParams {
     /// User identifier
@@ -10450,7 +10526,6 @@ impl SetGameScoreParams {
 /// Parameters for Telegram [`setManagedBotAccessSettings`](https://core.telegram.org/bots/api#setmanagedbotaccesssettings).
 ///
 /// Use this method to change the access settings of a managed bot. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct SetManagedBotAccessSettingsParams {
     /// User identifier of the managed bot whose access settings will be changed
@@ -10469,7 +10544,7 @@ impl SetManagedBotAccessSettingsParams {
     pub fn new(user_id: impl Into<i64>, is_access_restricted: bool) -> Self {
         Self {
             user_id: user_id.into(),
-            is_access_restricted: is_access_restricted,
+            is_access_restricted,
             added_user_ids: None,
         }
     }
@@ -10488,7 +10563,6 @@ impl SetManagedBotAccessSettingsParams {
 /// be reacted to. Automatically forwarded messages from a channel to its discussion group have the
 /// same available reactions as messages in the channel. Bots can't use paid reactions. Returns True
 /// on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SetMessageReactionParams {
     /// Unique identifier for the target chat or username of the target bot, supergroup or channel in the
@@ -10539,7 +10613,6 @@ impl SetMessageReactionParams {
 ///
 /// Use this method to change the list of the bot's commands. See this manual for more details about
 /// bot commands. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct SetMyCommandsParams {
     /// A JSON-serialized list of bot commands to be set as the list of the bot's commands. At most 100
@@ -10556,10 +10629,11 @@ pub struct SetMyCommandsParams {
 }
 
 impl SetMyCommandsParams {
-    /// Construct with the required parameters: `commands`.    #[must_use]
+    /// Construct with the required parameters: `commands`.
+    #[must_use]
     pub fn new(commands: Vec<BotCommand>) -> Self {
         Self {
-            commands: commands,
+            commands,
             scope: None,
             language_code: None,
         }
@@ -10585,7 +10659,6 @@ impl SetMyCommandsParams {
 /// Use this method to change the default administrator rights requested by the bot when it's added as
 /// an administrator to groups or channels. These rights will be suggested to users, but they are free
 /// to modify the list before adding the bot. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct SetMyDefaultAdministratorRightsParams {
     /// A JSON-serialized object describing new default administrator rights. If not specified, the
@@ -10599,7 +10672,8 @@ pub struct SetMyDefaultAdministratorRightsParams {
 }
 
 impl SetMyDefaultAdministratorRightsParams {
-    /// Construct with the required parameters (none): every option starts unset.    #[must_use]
+    /// Construct with the required parameters (none): every option starts unset.
+    #[must_use]
     pub fn new() -> Self {
         Self {
             rights: None,
@@ -10626,7 +10700,6 @@ impl SetMyDefaultAdministratorRightsParams {
 ///
 /// Use this method to change the bot's description, which is shown in the chat with the bot if the
 /// chat is empty. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct SetMyDescriptionParams {
     /// New bot description; 0-512 characters. Pass an empty string to remove the dedicated description
@@ -10640,7 +10713,8 @@ pub struct SetMyDescriptionParams {
 }
 
 impl SetMyDescriptionParams {
-    /// Construct with the required parameters (none): every option starts unset.    #[must_use]
+    /// Construct with the required parameters (none): every option starts unset.
+    #[must_use]
     pub fn new() -> Self {
         Self {
             description: None,
@@ -10666,7 +10740,6 @@ impl SetMyDescriptionParams {
 /// Parameters for Telegram [`setMyName`](https://core.telegram.org/bots/api#setmyname).
 ///
 /// Use this method to change the bot's name. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct SetMyNameParams {
     /// New bot name; 0-64 characters. Pass an empty string to remove the dedicated name for the given
@@ -10680,7 +10753,8 @@ pub struct SetMyNameParams {
 }
 
 impl SetMyNameParams {
-    /// Construct with the required parameters (none): every option starts unset.    #[must_use]
+    /// Construct with the required parameters (none): every option starts unset.
+    #[must_use]
     pub fn new() -> Self {
         Self {
             name: None,
@@ -10706,7 +10780,6 @@ impl SetMyNameParams {
 /// Parameters for Telegram [`setMyProfilePhoto`](https://core.telegram.org/bots/api#setmyprofilephoto).
 ///
 /// Changes the profile photo of the bot. Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SetMyProfilePhotoParams {
     /// The new profile photo to set
@@ -10714,11 +10787,10 @@ pub struct SetMyProfilePhotoParams {
 }
 
 impl SetMyProfilePhotoParams {
-    /// Construct with the required parameters: `photo`.    #[must_use]
+    /// Construct with the required parameters: `photo`.
+    #[must_use]
     pub fn new(photo: InputProfilePhoto) -> Self {
-        Self {
-            photo: photo,
-        }
+        Self { photo }
     }
 }
 
@@ -10726,7 +10798,6 @@ impl SetMyProfilePhotoParams {
 ///
 /// Use this method to change the bot's short description, which is shown on the bot's profile page
 /// and is sent together with the link when users share the bot. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct SetMyShortDescriptionParams {
     /// New short description for the bot; 0-120 characters. Pass an empty string to remove the dedicated
@@ -10740,7 +10811,8 @@ pub struct SetMyShortDescriptionParams {
 }
 
 impl SetMyShortDescriptionParams {
-    /// Construct with the required parameters (none): every option starts unset.    #[must_use]
+    /// Construct with the required parameters (none): every option starts unset.
+    #[must_use]
     pub fn new() -> Self {
         Self {
             short_description: None,
@@ -10768,7 +10840,6 @@ impl SetMyShortDescriptionParams {
 /// Informs a user that some of the Telegram Passport elements they provided contains errors. The user
 /// will not be able to re-submit their Passport to you until the errors are fixed (the contents of
 /// the field for which you returned the error must change). Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct SetPassportDataErrorsParams {
     /// User identifier
@@ -10783,7 +10854,7 @@ impl SetPassportDataErrorsParams {
     pub fn new(user_id: impl Into<i64>, errors: Vec<PassportElementError>) -> Self {
         Self {
             user_id: user_id.into(),
-            errors: errors,
+            errors,
         }
     }
 }
@@ -10792,7 +10863,6 @@ impl SetPassportDataErrorsParams {
 ///
 /// Use this method to change the list of emoji assigned to a regular or custom emoji sticker. The
 /// sticker must belong to a sticker set created by the bot. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct SetStickerEmojiListParams {
     /// File identifier of the sticker
@@ -10807,7 +10877,7 @@ impl SetStickerEmojiListParams {
     pub fn new(sticker: impl Into<String>, emoji_list: Vec<String>) -> Self {
         Self {
             sticker: sticker.into(),
-            emoji_list: emoji_list,
+            emoji_list,
         }
     }
 }
@@ -10816,7 +10886,6 @@ impl SetStickerEmojiListParams {
 ///
 /// Use this method to change search keywords assigned to a regular or custom emoji sticker. The
 /// sticker must belong to a sticker set created by the bot. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct SetStickerKeywordsParams {
     /// File identifier of the sticker
@@ -10828,7 +10897,8 @@ pub struct SetStickerKeywordsParams {
 }
 
 impl SetStickerKeywordsParams {
-    /// Construct with the required parameters: `sticker`.    #[must_use]
+    /// Construct with the required parameters: `sticker`.
+    #[must_use]
     pub fn new(sticker: impl Into<String>) -> Self {
         Self {
             sticker: sticker.into(),
@@ -10848,7 +10918,6 @@ impl SetStickerKeywordsParams {
 ///
 /// Use this method to change the mask position of a mask sticker. The sticker must belong to a
 /// sticker set that was created by the bot. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct SetStickerMaskPositionParams {
     /// File identifier of the sticker
@@ -10860,7 +10929,8 @@ pub struct SetStickerMaskPositionParams {
 }
 
 impl SetStickerMaskPositionParams {
-    /// Construct with the required parameters: `sticker`.    #[must_use]
+    /// Construct with the required parameters: `sticker`.
+    #[must_use]
     pub fn new(sticker: impl Into<String>) -> Self {
         Self {
             sticker: sticker.into(),
@@ -10880,7 +10950,6 @@ impl SetStickerMaskPositionParams {
 ///
 /// Use this method to move a sticker in a set created by the bot to a specific position. Returns True
 /// on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct SetStickerPositionInSetParams {
     /// File identifier of the sticker
@@ -10904,7 +10973,6 @@ impl SetStickerPositionInSetParams {
 ///
 /// Use this method to set the thumbnail of a regular or mask sticker set. The format of the thumbnail
 /// file must match the format of the stickers in the set. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct SetStickerSetThumbnailParams {
     /// Sticker set name
@@ -10931,7 +10999,11 @@ pub struct SetStickerSetThumbnailParams {
 impl SetStickerSetThumbnailParams {
     /// Construct with the required parameters: `name`, `user_id`, `format`.
     #[must_use]
-    pub fn new(name: impl Into<String>, user_id: impl Into<i64>, format: impl Into<String>) -> Self {
+    pub fn new(
+        name: impl Into<String>,
+        user_id: impl Into<i64>,
+        format: impl Into<String>,
+    ) -> Self {
         Self {
             name: name.into(),
             user_id: user_id.into(),
@@ -10951,7 +11023,6 @@ impl SetStickerSetThumbnailParams {
 /// Parameters for Telegram [`setStickerSetTitle`](https://core.telegram.org/bots/api#setstickersettitle).
 ///
 /// Use this method to set the title of a created sticker set. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct SetStickerSetTitleParams {
     /// Sticker set name
@@ -10975,7 +11046,6 @@ impl SetStickerSetTitleParams {
 ///
 /// Changes the emoji status for a given user that previously allowed the bot to manage their emoji
 /// status via the Mini App method requestEmojiStatusAccess . Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct SetUserEmojiStatusParams {
     /// Unique identifier of the target user
@@ -10989,7 +11059,8 @@ pub struct SetUserEmojiStatusParams {
 }
 
 impl SetUserEmojiStatusParams {
-    /// Construct with the required parameters: `user_id`.    #[must_use]
+    /// Construct with the required parameters: `user_id`.
+    #[must_use]
     pub fn new(user_id: impl Into<i64>) -> Self {
         Self {
             user_id: user_id.into(),
@@ -11020,7 +11091,6 @@ impl SetUserEmojiStatusParams {
 /// containing a JSON-serialized Update . In case of an unsuccessful request (a request with response
 /// HTTP status code different from 2XY ), we will repeat the request and give up after a reasonable
 /// amount of attempts. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct SetWebhookParams {
     /// HTTPS URL to send updates to. Use an empty string to remove webhook integration.
@@ -11028,7 +11098,7 @@ pub struct SetWebhookParams {
     /// Upload your public key certificate so that the root certificate in use can be checked. See our
     /// self-signed guide for details.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub certificate: Option<InputFile>,
+    pub certificate: Option<crate::input_file::InputFile>,
     /// The fixed IP address which will be used to send webhook requests instead of the IP address
     /// resolved through DNS
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -11058,7 +11128,8 @@ pub struct SetWebhookParams {
 }
 
 impl SetWebhookParams {
-    /// Construct with the required parameters: `url`.    #[must_use]
+    /// Construct with the required parameters: `url`.
+    #[must_use]
     pub fn new(url: impl Into<String>) -> Self {
         Self {
             url: url.into(),
@@ -11073,7 +11144,7 @@ impl SetWebhookParams {
 
     /// Sets `InputFile`.
     #[must_use]
-    pub fn certificate(mut self, value: InputFile) -> Self {
+    pub fn certificate(mut self, value: crate::input_file::InputFile) -> Self {
         self.certificate = Some(value);
         self
     }
@@ -11119,7 +11190,6 @@ impl SetWebhookParams {
 /// Use this method to stop updating a live location message before live_period expires. On success,
 /// if the message is not an inline message, the edited Message is returned, otherwise True is
 /// returned.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct StopMessageLiveLocationParams {
     /// Unique identifier of the business connection on behalf of which the message to be edited was sent
@@ -11142,7 +11212,8 @@ pub struct StopMessageLiveLocationParams {
 }
 
 impl StopMessageLiveLocationParams {
-    /// Construct with the required parameters (none): every option starts unset.    #[must_use]
+    /// Construct with the required parameters (none): every option starts unset.
+    #[must_use]
     pub fn new() -> Self {
         Self {
             business_connection_id: None,
@@ -11193,7 +11264,6 @@ impl StopMessageLiveLocationParams {
 ///
 /// Use this method to stop a poll which was sent by the bot. On success, the stopped Poll is
 /// returned.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct StopPollParams {
     /// Unique identifier of the business connection on behalf of which the message to be edited was sent
@@ -11240,7 +11310,6 @@ impl StopPollParams {
 ///
 /// Transfers Telegram Stars from the business account balance to the bot's balance. Requires the
 /// can_transfer_stars business bot right. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct TransferBusinessAccountStarsParams {
     /// Unique identifier of the business connection
@@ -11265,7 +11334,6 @@ impl TransferBusinessAccountStarsParams {
 /// Transfers an owned unique gift to another user. Requires the can_transfer_and_upgrade_gifts
 /// business bot right. Requires can_transfer_stars business bot right if the transfer is paid.
 /// Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct TransferGiftParams {
     /// Unique identifier of the business connection
@@ -11284,7 +11352,11 @@ pub struct TransferGiftParams {
 impl TransferGiftParams {
     /// Construct with the required parameters: `business_connection_id`, `owned_gift_id`, `new_owner_chat_id`.
     #[must_use]
-    pub fn new(business_connection_id: impl Into<String>, owned_gift_id: impl Into<String>, new_owner_chat_id: impl Into<i64>) -> Self {
+    pub fn new(
+        business_connection_id: impl Into<String>,
+        owned_gift_id: impl Into<String>,
+        new_owner_chat_id: impl Into<i64>,
+    ) -> Self {
         Self {
             business_connection_id: business_connection_id.into(),
             owned_gift_id: owned_gift_id.into(),
@@ -11309,7 +11381,6 @@ impl TransferGiftParams {
 /// user is not a member of the chat, but will be able to join it. So if the user is a member of the
 /// chat they will also be removed from the chat. If you don't want this, use the parameter
 /// only_if_banned . Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct UnbanChatMemberParams {
     /// Unique identifier for the target group or username of the target supergroup or channel in the
@@ -11346,7 +11417,6 @@ impl UnbanChatMemberParams {
 /// Use this method to unban a previously banned channel chat in a supergroup or channel. The bot must
 /// be an administrator for this to work and must have the appropriate administrator rights. Returns
 /// True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct UnbanChatSenderChatParams {
     /// Unique identifier for the target chat or username of the target channel in the format @username
@@ -11371,7 +11441,6 @@ impl UnbanChatSenderChatParams {
 /// Use this method to unhide the 'General' topic in a forum supergroup chat. The bot must be an
 /// administrator in the chat for this to work and must have the can_manage_topics administrator
 /// rights. Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct UnhideGeneralForumTopicParams {
     /// Unique identifier for the target chat or username of the target supergroup in the format @username
@@ -11379,7 +11448,8 @@ pub struct UnhideGeneralForumTopicParams {
 }
 
 impl UnhideGeneralForumTopicParams {
-    /// Construct with the required parameters: `chat_id`.    #[must_use]
+    /// Construct with the required parameters: `chat_id`.
+    #[must_use]
     pub fn new(chat_id: impl Into<crate::chat_id::ChatId>) -> Self {
         Self {
             chat_id: chat_id.into(),
@@ -11393,7 +11463,6 @@ impl UnhideGeneralForumTopicParams {
 /// direct messages chats, no additional rights are required to unpin all pinned messages. Conversely,
 /// the bot must be an administrator with the 'can_pin_messages' right or the 'can_edit_messages'
 /// right to unpin all pinned messages in groups and channels respectively. Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct UnpinAllChatMessagesParams {
     /// Unique identifier for the target chat or username of the target channel in the format @username
@@ -11401,7 +11470,8 @@ pub struct UnpinAllChatMessagesParams {
 }
 
 impl UnpinAllChatMessagesParams {
-    /// Construct with the required parameters: `chat_id`.    #[must_use]
+    /// Construct with the required parameters: `chat_id`.
+    #[must_use]
     pub fn new(chat_id: impl Into<crate::chat_id::ChatId>) -> Self {
         Self {
             chat_id: chat_id.into(),
@@ -11415,7 +11485,6 @@ impl UnpinAllChatMessagesParams {
 /// or a private chat with a user. In the case of a supergroup chat the bot must be an administrator
 /// in the chat for this to work and must have the can_pin_messages administrator right in the
 /// supergroup. Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct UnpinAllForumTopicMessagesParams {
     /// Unique identifier for the target chat or username of the target supergroup in the format @username
@@ -11427,7 +11496,10 @@ pub struct UnpinAllForumTopicMessagesParams {
 impl UnpinAllForumTopicMessagesParams {
     /// Construct with the required parameters: `chat_id`, `message_thread_id`.
     #[must_use]
-    pub fn new(chat_id: impl Into<crate::chat_id::ChatId>, message_thread_id: impl Into<i64>) -> Self {
+    pub fn new(
+        chat_id: impl Into<crate::chat_id::ChatId>,
+        message_thread_id: impl Into<i64>,
+    ) -> Self {
         Self {
             chat_id: chat_id.into(),
             message_thread_id: message_thread_id.into(),
@@ -11440,7 +11512,6 @@ impl UnpinAllForumTopicMessagesParams {
 /// Use this method to clear the list of pinned messages in a General forum topic. The bot must be an
 /// administrator in the chat for this to work and must have the can_pin_messages administrator right
 /// in the supergroup. Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct UnpinAllGeneralForumTopicMessagesParams {
     /// Unique identifier for the target chat or username of the target supergroup in the format @username
@@ -11448,7 +11519,8 @@ pub struct UnpinAllGeneralForumTopicMessagesParams {
 }
 
 impl UnpinAllGeneralForumTopicMessagesParams {
-    /// Construct with the required parameters: `chat_id`.    #[must_use]
+    /// Construct with the required parameters: `chat_id`.
+    #[must_use]
     pub fn new(chat_id: impl Into<crate::chat_id::ChatId>) -> Self {
         Self {
             chat_id: chat_id.into(),
@@ -11462,7 +11534,6 @@ impl UnpinAllGeneralForumTopicMessagesParams {
 /// and channel direct messages chats, all messages can be unpinned. Conversely, the bot must be an
 /// administrator with the 'can_pin_messages' right or the 'can_edit_messages' right to unpin messages
 /// in groups and channels respectively. Returns True on success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct UnpinChatMessageParams {
     /// Unique identifier of the business connection on behalf of which the message will be unpinned
@@ -11477,7 +11548,8 @@ pub struct UnpinChatMessageParams {
 }
 
 impl UnpinChatMessageParams {
-    /// Construct with the required parameters: `chat_id`.    #[must_use]
+    /// Construct with the required parameters: `chat_id`.
+    #[must_use]
     pub fn new(chat_id: impl Into<crate::chat_id::ChatId>) -> Self {
         Self {
             business_connection_id: None,
@@ -11506,7 +11578,6 @@ impl UnpinChatMessageParams {
 /// Upgrades a given regular gift to a unique gift. Requires the can_transfer_and_upgrade_gifts
 /// business bot right. Additionally requires the can_transfer_stars business bot right if the upgrade
 /// is paid. Returns True on success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct UpgradeGiftParams {
     /// Unique identifier of the business connection
@@ -11526,7 +11597,10 @@ pub struct UpgradeGiftParams {
 impl UpgradeGiftParams {
     /// Construct with the required parameters: `business_connection_id`, `owned_gift_id`.
     #[must_use]
-    pub fn new(business_connection_id: impl Into<String>, owned_gift_id: impl Into<String>) -> Self {
+    pub fn new(
+        business_connection_id: impl Into<String>,
+        owned_gift_id: impl Into<String>,
+    ) -> Self {
         Self {
             business_connection_id: business_connection_id.into(),
             owned_gift_id: owned_gift_id.into(),
@@ -11555,14 +11629,13 @@ impl UpgradeGiftParams {
 /// Use this method to upload a file with a sticker for later use in the createNewStickerSet ,
 /// addStickerToSet , or replaceStickerInSet methods (the file can be used multiple times). Returns
 /// the uploaded File on success.
-
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct UploadStickerFileParams {
     /// User identifier of sticker file owner
     pub user_id: i64,
     /// A file with the sticker in .WEBP, .PNG, .TGS, or .WEBM format. See
     /// https://core.telegram.org/stickers for technical requirements. More information on Sending Files »
-    pub sticker: InputFile,
+    pub sticker: crate::input_file::InputFile,
     /// Format of the sticker, must be one of “static”, “animated”, “video”
     pub sticker_format: String,
 }
@@ -11570,10 +11643,14 @@ pub struct UploadStickerFileParams {
 impl UploadStickerFileParams {
     /// Construct with the required parameters: `user_id`, `sticker`, `sticker_format`.
     #[must_use]
-    pub fn new(user_id: impl Into<i64>, sticker: InputFile, sticker_format: impl Into<String>) -> Self {
+    pub fn new(
+        user_id: impl Into<i64>,
+        sticker: crate::input_file::InputFile,
+        sticker_format: impl Into<String>,
+    ) -> Self {
         Self {
             user_id: user_id.into(),
-            sticker: sticker,
+            sticker,
             sticker_format: sticker_format.into(),
         }
     }
@@ -11583,7 +11660,6 @@ impl UploadStickerFileParams {
 ///
 /// Verifies a chat on behalf of the organization which is represented by the bot. Returns True on
 /// success.
-
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct VerifyChatParams {
     /// Unique identifier for the target chat or username of the target bot, supergroup or channel in the
@@ -11596,7 +11672,8 @@ pub struct VerifyChatParams {
 }
 
 impl VerifyChatParams {
-    /// Construct with the required parameters: `chat_id`.    #[must_use]
+    /// Construct with the required parameters: `chat_id`.
+    #[must_use]
     pub fn new(chat_id: impl Into<crate::chat_id::ChatId>) -> Self {
         Self {
             chat_id: chat_id.into(),
@@ -11616,7 +11693,6 @@ impl VerifyChatParams {
 ///
 /// Verifies a user on behalf of the organization which is represented by the bot. Returns True on
 /// success.
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct VerifyUserParams {
     /// Unique identifier of the target user
@@ -11628,7 +11704,8 @@ pub struct VerifyUserParams {
 }
 
 impl VerifyUserParams {
-    /// Construct with the required parameters: `user_id`.    #[must_use]
+    /// Construct with the required parameters: `user_id`.
+    #[must_use]
     pub fn new(user_id: impl Into<i64>) -> Self {
         Self {
             user_id: user_id.into(),
@@ -11645,11 +11722,9 @@ impl VerifyUserParams {
 }
 
 impl Bot {
-
     /// See [addStickerToSet](https://core.telegram.org/bots/api#addstickertoset). Returns `bool`.
     /// Use this method to add a new sticker to a set created by the bot. Emoji sticker sets can have up
     /// to 200 stickers. Other sticker sets can have up to 120 stickers. Returns True on success.
-
     pub async fn add_sticker_to_set(
         &self,
         params: &AddStickerToSetParams,
@@ -11661,7 +11736,6 @@ impl Bot {
     /// Use this method to send answers to callback queries sent from inline keyboards . The answer will
     /// be displayed to the user as a notification at the top of the chat screen or as an alert. On
     /// success, True is returned.
-
     pub async fn answer_callback_query(
         &self,
         params: &AnswerCallbackQueryParams,
@@ -11671,7 +11745,6 @@ impl Bot {
 
     /// See [answerChatJoinRequestQuery](https://core.telegram.org/bots/api#answerchatjoinrequestquery). Returns `bool`.
     /// Use this method to process a received chat join request query. Returns True on success.
-
     pub async fn answer_chat_join_request_query(
         &self,
         params: &AnswerChatJoinRequestQueryParams,
@@ -11682,7 +11755,6 @@ impl Bot {
     /// See [answerGuestQuery](https://core.telegram.org/bots/api#answerguestquery). Returns `SentGuestMessage`.
     /// Use this method to reply to a received guest message. On success, a SentGuestMessage object is
     /// returned.
-
     pub async fn answer_guest_query(
         &self,
         params: &AnswerGuestQueryParams,
@@ -11693,7 +11765,6 @@ impl Bot {
     /// See [answerInlineQuery](https://core.telegram.org/bots/api#answerinlinequery). Returns `bool`.
     /// Use this method to send answers to an inline query. On success, True is returned. No more than 50
     /// results per query are allowed.
-
     pub async fn answer_inline_query(
         &self,
         params: &AnswerInlineQueryParams,
@@ -11706,7 +11777,6 @@ impl Bot {
     /// confirmation in the form of an Update with the field pre_checkout_query . Use this method to
     /// respond to such pre-checkout queries. On success, True is returned. Note: The Bot API must receive
     /// an answer within 10 seconds after the pre-checkout query was sent.
-
     pub async fn answer_pre_checkout_query(
         &self,
         params: &AnswerPreCheckoutQueryParams,
@@ -11718,7 +11788,6 @@ impl Bot {
     /// If you sent an invoice requesting a shipping address and the parameter is_flexible was specified,
     /// the Bot API will send an Update with a shipping_query field to the bot. Use this method to reply
     /// to shipping queries. On success, True is returned.
-
     pub async fn answer_shipping_query(
         &self,
         params: &AnswerShippingQueryParams,
@@ -11730,7 +11799,6 @@ impl Bot {
     /// Use this method to set the result of an interaction with a Web App and send a corresponding
     /// message on behalf of the user to the chat from which the query originated. On success, a
     /// SentWebAppMessage object is returned.
-
     pub async fn answer_web_app_query(
         &self,
         params: &AnswerWebAppQueryParams,
@@ -11741,7 +11809,6 @@ impl Bot {
     /// See [approveChatJoinRequest](https://core.telegram.org/bots/api#approvechatjoinrequest). Returns `bool`.
     /// Use this method to approve a chat join request. The bot must be an administrator in the chat for
     /// this to work and must have the can_invite_users administrator right. Returns True on success.
-
     pub async fn approve_chat_join_request(
         &self,
         params: &ApproveChatJoinRequestParams,
@@ -11753,7 +11820,6 @@ impl Bot {
     /// Use this method to approve a suggested post in a direct messages chat. The bot must have the
     /// 'can_post_messages' administrator right in the corresponding channel chat. Returns True on
     /// success.
-
     pub async fn approve_suggested_post(
         &self,
         params: &ApproveSuggestedPostParams,
@@ -11766,7 +11832,6 @@ impl Bot {
     /// and channels, the user will not be able to return to the chat on their own using invite links,
     /// etc., unless unbanned first. The bot must be an administrator in the chat for this to work and
     /// must have the appropriate administrator rights. Returns True on success.
-
     pub async fn ban_chat_member(
         &self,
         params: &BanChatMemberParams,
@@ -11779,7 +11844,6 @@ impl Bot {
     /// the owner of the banned chat won't be able to send messages on behalf of any of their channels .
     /// The bot must be an administrator in the supergroup or channel for this to work and must have the
     /// appropriate administrator rights. Returns True on success.
-
     pub async fn ban_chat_sender_chat(
         &self,
         params: &BanChatSenderChatParams,
@@ -11792,20 +11856,14 @@ impl Bot {
     /// need to delete the webhook before calling this method to ensure that the bot isn't launched again
     /// after server restart. The method will return error 429 in the first 10 minutes after the bot is
     /// launched. Returns True on success. Requires no parameters.
-
-    pub async fn close(
-        &self,
-        _params: &CloseParams,
-    ) -> Result<bool, crate::Error> {
-        let empty = serde_json::json!({});
-        self.call("close", &empty).await
+    pub async fn close(&self, params: &CloseParams) -> Result<bool, crate::Error> {
+        self.call("close", params).await
     }
 
     /// See [closeForumTopic](https://core.telegram.org/bots/api#closeforumtopic). Returns `bool`.
     /// Use this method to close an open topic in a forum supergroup chat. The bot must be an
     /// administrator in the chat for this to work and must have the can_manage_topics administrator
     /// rights, unless it is the creator of the topic. Returns True on success.
-
     pub async fn close_forum_topic(
         &self,
         params: &CloseForumTopicParams,
@@ -11817,7 +11875,6 @@ impl Bot {
     /// Use this method to close an open 'General' topic in a forum supergroup chat. The bot must be an
     /// administrator in the chat for this to work and must have the can_manage_topics administrator
     /// rights. Returns True on success.
-
     pub async fn close_general_forum_topic(
         &self,
         params: &CloseGeneralForumTopicParams,
@@ -11828,7 +11885,6 @@ impl Bot {
     /// See [convertGiftToStars](https://core.telegram.org/bots/api#convertgifttostars). Returns `bool`.
     /// Converts a given regular gift to Telegram Stars. Requires the can_convert_gifts_to_stars business
     /// bot right. Returns True on success.
-
     pub async fn convert_gift_to_stars(
         &self,
         params: &ConvertGiftToStarsParams,
@@ -11842,7 +11898,6 @@ impl Bot {
     /// copied only if the value of the field correct_option_ids is known to the bot. The method is
     /// analogous to the method forwardMessage , but the copied message doesn't have a link to the
     /// original message. Returns the MessageId of the sent message on success.
-
     pub async fn copy_message(
         &self,
         params: &CopyMessageParams,
@@ -11858,7 +11913,6 @@ impl Bot {
     /// forwardMessages , but the copied messages don't have a link to the original message. Album
     /// grouping is kept for copied messages. On success, an Array of MessageId of the sent messages is
     /// returned.
-
     pub async fn copy_messages(
         &self,
         params: &CopyMessagesParams,
@@ -11871,7 +11925,6 @@ impl Bot {
     /// in the chat for this to work and must have the appropriate administrator rights. The link can be
     /// revoked using the method revokeChatInviteLink . Returns the new invite link as ChatInviteLink
     /// object.
-
     pub async fn create_chat_invite_link(
         &self,
         params: &CreateChatInviteLinkParams,
@@ -11884,7 +11937,6 @@ impl Bot {
     /// can_invite_users administrator rights. The link can be edited using the method
     /// editChatSubscriptionInviteLink or revoked using the method revokeChatInviteLink . Returns the new
     /// invite link as a ChatInviteLink object.
-
     pub async fn create_chat_subscription_invite_link(
         &self,
         params: &CreateChatSubscriptionInviteLinkParams,
@@ -11897,7 +11949,6 @@ impl Bot {
     /// case of a supergroup chat the bot must be an administrator in the chat for this to work and must
     /// have the can_manage_topics administrator right. Returns information about the created topic as a
     /// ForumTopic object.
-
     pub async fn create_forum_topic(
         &self,
         params: &CreateForumTopicParams,
@@ -11908,7 +11959,6 @@ impl Bot {
     /// See [createInvoiceLink](https://core.telegram.org/bots/api#createinvoicelink). Returns `String`.
     /// Use this method to create a link for an invoice. Returns the created invoice link as String on
     /// success.
-
     pub async fn create_invoice_link(
         &self,
         params: &CreateInvoiceLinkParams,
@@ -11919,7 +11969,6 @@ impl Bot {
     /// See [createNewStickerSet](https://core.telegram.org/bots/api#createnewstickerset). Returns `bool`.
     /// Use this method to create a new sticker set owned by a user. The bot will be able to edit the
     /// sticker set thus created. Returns True on success.
-
     pub async fn create_new_sticker_set(
         &self,
         params: &CreateNewStickerSetParams,
@@ -11930,7 +11979,6 @@ impl Bot {
     /// See [declineChatJoinRequest](https://core.telegram.org/bots/api#declinechatjoinrequest). Returns `bool`.
     /// Use this method to decline a chat join request. The bot must be an administrator in the chat for
     /// this to work and must have the can_invite_users administrator right. Returns True on success.
-
     pub async fn decline_chat_join_request(
         &self,
         params: &DeclineChatJoinRequestParams,
@@ -11942,7 +11990,6 @@ impl Bot {
     /// Use this method to decline a suggested post in a direct messages chat. The bot must have the
     /// 'can_manage_direct_messages' administrator right in the corresponding channel chat. Returns True
     /// on success.
-
     pub async fn decline_suggested_post(
         &self,
         params: &DeclineSuggestedPostParams,
@@ -11954,7 +12001,6 @@ impl Bot {
     /// Use this method to remove up to 10000 recent reactions in a group or a supergroup chat added by a
     /// given user or chat. The bot must have the 'can_delete_messages' administrator right in the chat.
     /// Returns True on success.
-
     pub async fn delete_all_message_reactions(
         &self,
         params: &DeleteAllMessageReactionsParams,
@@ -11966,7 +12012,6 @@ impl Bot {
     /// Delete messages on behalf of a business account. Requires the can_delete_sent_messages business
     /// bot right to delete messages sent by the bot itself, or the can_delete_all_messages business bot
     /// right to delete any message. Returns True on success.
-
     pub async fn delete_business_messages(
         &self,
         params: &DeleteBusinessMessagesParams,
@@ -11978,7 +12023,6 @@ impl Bot {
     /// Use this method to delete a chat photo. Photos can't be changed for private chats. The bot must be
     /// an administrator in the chat for this to work and must have the appropriate administrator rights.
     /// Returns True on success.
-
     pub async fn delete_chat_photo(
         &self,
         params: &DeleteChatPhotoParams,
@@ -11991,7 +12035,6 @@ impl Bot {
     /// in the chat for this to work and must have the appropriate administrator rights. Use the field
     /// can_set_sticker_set optionally returned in getChat requests to check if the bot can use this
     /// method. Returns True on success.
-
     pub async fn delete_chat_sticker_set(
         &self,
         params: &DeleteChatStickerSetParams,
@@ -12002,7 +12045,6 @@ impl Bot {
     /// See [deleteEphemeralMessage](https://core.telegram.org/bots/api#deleteephemeralmessage). Returns `bool`.
     /// Use this method to delete an ephemeral message. Note that it is not guaranteed that the user will
     /// receive the message deletion event, especially if they are offline. Returns True on success.
-
     pub async fn delete_ephemeral_message(
         &self,
         params: &DeleteEphemeralMessageParams,
@@ -12015,7 +12057,6 @@ impl Bot {
     /// a private chat with a user. In the case of a supergroup chat the bot must be an administrator in
     /// the chat for this to work and must have the can_delete_messages administrator rights. Returns True
     /// on success.
-
     pub async fn delete_forum_topic(
         &self,
         params: &DeleteForumTopicParams,
@@ -12034,18 +12075,13 @@ impl Bot {
     /// can_delete_messages administrator right in a supergroup or a channel, it can delete any message
     /// there. - If the bot has can_manage_direct_messages administrator right in a channel, it can delete
     /// any message in the corresponding direct messages chat. Returns True on success.
-
-    pub async fn delete_message(
-        &self,
-        params: &DeleteMessageParams,
-    ) -> Result<bool, crate::Error> {
+    pub async fn delete_message(&self, params: &DeleteMessageParams) -> Result<bool, crate::Error> {
         self.call("deleteMessage", params).await
     }
 
     /// See [deleteMessageReaction](https://core.telegram.org/bots/api#deletemessagereaction). Returns `bool`.
     /// Use this method to remove a reaction from a message in a group or a supergroup chat. The bot must
     /// have the 'can_delete_messages' administrator right in the chat. Returns True on success.
-
     pub async fn delete_message_reaction(
         &self,
         params: &DeleteMessageReactionParams,
@@ -12056,7 +12092,6 @@ impl Bot {
     /// See [deleteMessages](https://core.telegram.org/bots/api#deletemessages). Returns `bool`.
     /// Use this method to delete multiple messages simultaneously. If some of the specified messages
     /// can't be found, they are skipped. Returns True on success.
-
     pub async fn delete_messages(
         &self,
         params: &DeleteMessagesParams,
@@ -12067,7 +12102,6 @@ impl Bot {
     /// See [deleteMyCommands](https://core.telegram.org/bots/api#deletemycommands). Returns `bool`.
     /// Use this method to delete the list of the bot's commands for the given scope and user language.
     /// After deletion, higher level commands will be shown to affected users. Returns True on success.
-
     pub async fn delete_my_commands(
         &self,
         params: &DeleteMyCommandsParams,
@@ -12077,7 +12111,6 @@ impl Bot {
 
     /// See [deleteStickerFromSet](https://core.telegram.org/bots/api#deletestickerfromset). Returns `bool`.
     /// Use this method to delete a sticker from a set created by the bot. Returns True on success.
-
     pub async fn delete_sticker_from_set(
         &self,
         params: &DeleteStickerFromSetParams,
@@ -12087,7 +12120,6 @@ impl Bot {
 
     /// See [deleteStickerSet](https://core.telegram.org/bots/api#deletestickerset). Returns `bool`.
     /// Use this method to delete a sticker set that was created by the bot. Returns True on success.
-
     pub async fn delete_sticker_set(
         &self,
         params: &DeleteStickerSetParams,
@@ -12098,22 +12130,14 @@ impl Bot {
     /// See [deleteStory](https://core.telegram.org/bots/api#deletestory). Returns `bool`.
     /// Deletes a story previously posted by the bot on behalf of a managed business account. Requires the
     /// can_manage_stories business bot right. Returns True on success.
-
-    pub async fn delete_story(
-        &self,
-        params: &DeleteStoryParams,
-    ) -> Result<bool, crate::Error> {
+    pub async fn delete_story(&self, params: &DeleteStoryParams) -> Result<bool, crate::Error> {
         self.call("deleteStory", params).await
     }
 
     /// See [deleteWebhook](https://core.telegram.org/bots/api#deletewebhook). Returns `bool`.
     /// Use this method to remove webhook integration if you decide to switch back to getUpdates . Returns
     /// True on success.
-
-    pub async fn delete_webhook(
-        &self,
-        params: &DeleteWebhookParams,
-    ) -> Result<bool, crate::Error> {
+    pub async fn delete_webhook(&self, params: &DeleteWebhookParams) -> Result<bool, crate::Error> {
         self.call("deleteWebhook", params).await
     }
 
@@ -12121,7 +12145,6 @@ impl Bot {
     /// Use this method to edit a non-primary invite link created by the bot. The bot must be an
     /// administrator in the chat for this to work and must have the appropriate administrator rights.
     /// Returns the edited invite link as a ChatInviteLink object.
-
     pub async fn edit_chat_invite_link(
         &self,
         params: &EditChatInviteLinkParams,
@@ -12132,7 +12155,6 @@ impl Bot {
     /// See [editChatSubscriptionInviteLink](https://core.telegram.org/bots/api#editchatsubscriptioninvitelink). Returns `ChatInviteLink`.
     /// Use this method to edit a subscription invite link created by the bot. The bot must have the
     /// can_invite_users administrator rights. Returns the edited invite link as a ChatInviteLink object.
-
     pub async fn edit_chat_subscription_invite_link(
         &self,
         params: &EditChatSubscriptionInviteLinkParams,
@@ -12144,7 +12166,6 @@ impl Bot {
     /// Use this method to edit the caption of an ephemeral message. Note that it is not guaranteed that
     /// the user will receive the message edit event, especially if they are offline. On success, True is
     /// returned.
-
     pub async fn edit_ephemeral_message_caption(
         &self,
         params: &EditEphemeralMessageCaptionParams,
@@ -12156,7 +12177,6 @@ impl Bot {
     /// Use this method to edit the media of an ephemeral message. Note that it is not guaranteed that the
     /// user will receive the message edit event, especially if they are offline. On success, True is
     /// returned.
-
     pub async fn edit_ephemeral_message_media(
         &self,
         params: &EditEphemeralMessageMediaParams,
@@ -12168,7 +12188,6 @@ impl Bot {
     /// Use this method to edit only the reply markup of an ephemeral message. Note that it is not
     /// guaranteed that the user will receive the message edit event, especially if they are offline. On
     /// success, True is returned.
-
     pub async fn edit_ephemeral_message_reply_markup(
         &self,
         params: &EditEphemeralMessageReplyMarkupParams,
@@ -12180,7 +12199,6 @@ impl Bot {
     /// Use this method to edit an ephemeral text or rich message. Note that it is not guaranteed that the
     /// user will receive the message edit event, especially if they are offline. On success, True is
     /// returned.
-
     pub async fn edit_ephemeral_message_text(
         &self,
         params: &EditEphemeralMessageTextParams,
@@ -12193,7 +12211,6 @@ impl Bot {
     /// a user. In the case of a supergroup chat the bot must be an administrator in the chat for this to
     /// work and must have the can_manage_topics administrator rights, unless it is the creator of the
     /// topic. Returns True on success.
-
     pub async fn edit_forum_topic(
         &self,
         params: &EditForumTopicParams,
@@ -12205,7 +12222,6 @@ impl Bot {
     /// Use this method to edit the name of the 'General' topic in a forum supergroup chat. The bot must
     /// be an administrator in the chat for this to work and must have the can_manage_topics administrator
     /// rights. Returns True on success.
-
     pub async fn edit_general_forum_topic(
         &self,
         params: &EditGeneralForumTopicParams,
@@ -12218,7 +12234,6 @@ impl Bot {
     /// message, the edited Message is returned, otherwise True is returned. Note that business messages
     /// that were not sent by the bot and do not contain an inline keyboard can only be edited within 48
     /// hours from the time they were sent.
-
     pub async fn edit_message_caption(
         &self,
         params: &EditMessageCaptionParams,
@@ -12229,7 +12244,6 @@ impl Bot {
     /// See [editMessageChecklist](https://core.telegram.org/bots/api#editmessagechecklist). Returns `Message`.
     /// Use this method to edit a checklist on behalf of a connected business account. On success, the
     /// edited Message is returned.
-
     pub async fn edit_message_checklist(
         &self,
         params: &EditMessageChecklistParams,
@@ -12242,7 +12256,6 @@ impl Bot {
     /// expires or editing is explicitly disabled by a call to stopMessageLiveLocation . On success, if
     /// the edited message is not an inline message, the edited Message is returned, otherwise True is
     /// returned.
-
     pub async fn edit_message_live_location(
         &self,
         params: &EditMessageLiveLocationParams,
@@ -12259,7 +12272,6 @@ impl Bot {
     /// edited message is not an inline message, the edited Message is returned, otherwise True is
     /// returned. Note that business messages that were not sent by the bot and do not contain an inline
     /// keyboard can only be edited within 48 hours from the time they were sent.
-
     pub async fn edit_message_media(
         &self,
         params: &EditMessageMediaParams,
@@ -12272,7 +12284,6 @@ impl Bot {
     /// not an inline message, the edited Message is returned, otherwise True is returned. Note that
     /// business messages that were not sent by the bot and do not contain an inline keyboard can only be
     /// edited within 48 hours from the time they were sent.
-
     pub async fn edit_message_reply_markup(
         &self,
         params: &EditMessageReplyMarkupParams,
@@ -12285,7 +12296,6 @@ impl Bot {
     /// inline message, the edited Message is returned, otherwise True is returned. Note that business
     /// messages that were not sent by the bot and do not contain an inline keyboard can only be edited
     /// within 48 hours from the time they were sent.
-
     pub async fn edit_message_text(
         &self,
         params: &EditMessageTextParams,
@@ -12296,18 +12306,13 @@ impl Bot {
     /// See [editStory](https://core.telegram.org/bots/api#editstory). Returns `Story`.
     /// Edits a story previously posted by the bot on behalf of a managed business account. Requires the
     /// can_manage_stories business bot right. Returns Story on success.
-
-    pub async fn edit_story(
-        &self,
-        params: &EditStoryParams,
-    ) -> Result<Story, crate::Error> {
+    pub async fn edit_story(&self, params: &EditStoryParams) -> Result<Story, crate::Error> {
         self.call("editStory", params).await
     }
 
     /// See [editUserStarSubscription](https://core.telegram.org/bots/api#edituserstarsubscription). Returns `bool`.
     /// Allows the bot to cancel or re-enable extension of a subscription paid in Telegram Stars. Returns
     /// True on success.
-
     pub async fn edit_user_star_subscription(
         &self,
         params: &EditUserStarSubscriptionParams,
@@ -12319,7 +12324,6 @@ impl Bot {
     /// Use this method to generate a new primary invite link for a chat; any previously generated primary
     /// link is revoked. The bot must be an administrator in the chat for this to work and must have the
     /// appropriate administrator rights. Returns the new invite link as String on success.
-
     pub async fn export_chat_invite_link(
         &self,
         params: &ExportChatInviteLinkParams,
@@ -12330,7 +12334,6 @@ impl Bot {
     /// See [forwardMessage](https://core.telegram.org/bots/api#forwardmessage). Returns `Message`.
     /// Use this method to forward messages of any kind. Service messages and messages with protected
     /// content can't be forwarded. On success, the sent Message is returned.
-
     pub async fn forward_message(
         &self,
         params: &ForwardMessageParams,
@@ -12343,7 +12346,6 @@ impl Bot {
     /// be found or forwarded, they are skipped. Service messages and messages with protected content
     /// can't be forwarded. Album grouping is kept for forwarded messages. On success, an Array of
     /// MessageId of the sent messages is returned.
-
     pub async fn forward_messages(
         &self,
         params: &ForwardMessagesParams,
@@ -12354,19 +12356,16 @@ impl Bot {
     /// See [getAvailableGifts](https://core.telegram.org/bots/api#getavailablegifts). Returns `Gifts`.
     /// Returns the list of gifts that can be sent by the bot to users and channel chats. Requires no
     /// parameters. Returns a Gifts object.
-
     pub async fn get_available_gifts(
         &self,
-        _params: &GetAvailableGiftsParams,
+        params: &GetAvailableGiftsParams,
     ) -> Result<Gifts, crate::Error> {
-        let empty = serde_json::json!({});
-        self.call("getAvailableGifts", &empty).await
+        self.call("getAvailableGifts", params).await
     }
 
     /// See [getBusinessAccountGifts](https://core.telegram.org/bots/api#getbusinessaccountgifts). Returns `OwnedGifts`.
     /// Returns the gifts received and owned by a managed business account. Requires the
     /// can_view_gifts_and_stars business bot right. Returns OwnedGifts on success.
-
     pub async fn get_business_account_gifts(
         &self,
         params: &GetBusinessAccountGiftsParams,
@@ -12377,7 +12376,6 @@ impl Bot {
     /// See [getBusinessAccountStarBalance](https://core.telegram.org/bots/api#getbusinessaccountstarbalance). Returns `StarAmount`.
     /// Returns the amount of Telegram Stars owned by a managed business account. Requires the
     /// can_view_gifts_and_stars business bot right. Returns StarAmount on success.
-
     pub async fn get_business_account_star_balance(
         &self,
         params: &GetBusinessAccountStarBalanceParams,
@@ -12388,7 +12386,6 @@ impl Bot {
     /// See [getBusinessConnection](https://core.telegram.org/bots/api#getbusinessconnection). Returns `BusinessConnection`.
     /// Use this method to get information about the connection of the bot with a business account.
     /// Returns a BusinessConnection object on success.
-
     pub async fn get_business_connection(
         &self,
         params: &GetBusinessConnectionParams,
@@ -12399,17 +12396,12 @@ impl Bot {
     /// See [getChat](https://core.telegram.org/bots/api#getchat). Returns `ChatFullInfo`.
     /// Use this method to get up-to-date information about the chat. Returns a ChatFullInfo object on
     /// success.
-
-    pub async fn get_chat(
-        &self,
-        params: &GetChatParams,
-    ) -> Result<ChatFullInfo, crate::Error> {
+    pub async fn get_chat(&self, params: &GetChatParams) -> Result<ChatFullInfo, crate::Error> {
         self.call("getChat", params).await
     }
 
     /// See [getChatAdministrators](https://core.telegram.org/bots/api#getchatadministrators). Returns `Vec<ChatMember>`.
     /// Use this method to get a list of administrators in a chat. Returns an Array of ChatMember objects.
-
     pub async fn get_chat_administrators(
         &self,
         params: &GetChatAdministratorsParams,
@@ -12419,7 +12411,6 @@ impl Bot {
 
     /// See [getChatGifts](https://core.telegram.org/bots/api#getchatgifts). Returns `OwnedGifts`.
     /// Returns the gifts owned by a chat. Returns OwnedGifts on success.
-
     pub async fn get_chat_gifts(
         &self,
         params: &GetChatGiftsParams,
@@ -12431,7 +12422,6 @@ impl Bot {
     /// Use this method to get information about a member of a chat. The method is only guaranteed to work
     /// for other users if the bot is an administrator in the chat. Returns a ChatMember object on
     /// success.
-
     pub async fn get_chat_member(
         &self,
         params: &GetChatMemberParams,
@@ -12441,7 +12431,6 @@ impl Bot {
 
     /// See [getChatMemberCount](https://core.telegram.org/bots/api#getchatmembercount). Returns `i64`.
     /// Use this method to get the number of members in a chat. Returns Integer on success.
-
     pub async fn get_chat_member_count(
         &self,
         params: &GetChatMemberCountParams,
@@ -12452,7 +12441,6 @@ impl Bot {
     /// See [getChatMenuButton](https://core.telegram.org/bots/api#getchatmenubutton). Returns `MenuButton`.
     /// Use this method to get the current value of the bot's menu button in a private chat, or the
     /// default menu button. Returns MenuButton on success.
-
     pub async fn get_chat_menu_button(
         &self,
         params: &GetChatMenuButtonParams,
@@ -12463,7 +12451,6 @@ impl Bot {
     /// See [getCustomEmojiStickers](https://core.telegram.org/bots/api#getcustomemojistickers). Returns `Vec<Sticker>`.
     /// Use this method to get information about custom emoji stickers by their identifiers. Returns an
     /// Array of Sticker objects.
-
     pub async fn get_custom_emoji_stickers(
         &self,
         params: &GetCustomEmojiStickersParams,
@@ -12477,30 +12464,23 @@ impl Bot {
     /// file can then be downloaded via the link https://api.telegram.org/file/bot<token>/<file_path> ,
     /// where <file_path> is taken from the response. It is guaranteed that the link will be valid for at
     /// least 1 hour. When the link expires, a new one can be requested by calling getFile again.
-
-    pub async fn get_file(
-        &self,
-        params: &GetFileParams,
-    ) -> Result<File, crate::Error> {
+    pub async fn get_file(&self, params: &GetFileParams) -> Result<File, crate::Error> {
         self.call("getFile", params).await
     }
 
     /// See [getForumTopicIconStickers](https://core.telegram.org/bots/api#getforumtopiciconstickers). Returns `Vec<Sticker>`.
     /// Use this method to get custom emoji stickers, which can be used as a forum topic icon by any user.
     /// Requires no parameters. Returns an Array of Sticker objects.
-
     pub async fn get_forum_topic_icon_stickers(
         &self,
-        _params: &GetForumTopicIconStickersParams,
+        params: &GetForumTopicIconStickersParams,
     ) -> Result<Vec<Sticker>, crate::Error> {
-        let empty = serde_json::json!({});
-        self.call("getForumTopicIconStickers", &empty).await
+        self.call("getForumTopicIconStickers", params).await
     }
 
     /// See [getGameHighScores](https://core.telegram.org/bots/api#getgamehighscores). Returns `Vec<GameHighScore>`.
     /// Use this method to get data for high score tables. Will return the score of the specified user and
     /// several of their neighbors in a game. Returns an Array of GameHighScore objects.
-
     pub async fn get_game_high_scores(
         &self,
         params: &GetGameHighScoresParams,
@@ -12511,7 +12491,6 @@ impl Bot {
     /// See [getManagedBotAccessSettings](https://core.telegram.org/bots/api#getmanagedbotaccesssettings). Returns `BotAccessSettings`.
     /// Use this method to get the access settings of a managed bot. Returns a BotAccessSettings object on
     /// success.
-
     pub async fn get_managed_bot_access_settings(
         &self,
         params: &GetManagedBotAccessSettingsParams,
@@ -12521,7 +12500,6 @@ impl Bot {
 
     /// See [getManagedBotToken](https://core.telegram.org/bots/api#getmanagedbottoken). Returns `String`.
     /// Use this method to get the token of a managed bot. Returns the token as String on success.
-
     pub async fn get_managed_bot_token(
         &self,
         params: &GetManagedBotTokenParams,
@@ -12532,20 +12510,14 @@ impl Bot {
     /// See [getMe](https://core.telegram.org/bots/api#getme). Returns `User`.
     /// A simple method for testing your bot's authentication token. Requires no parameters. Returns basic
     /// information about the bot in form of a User object.
-
-    pub async fn get_me(
-        &self,
-        _params: &GetMeParams,
-    ) -> Result<User, crate::Error> {
-        let empty = serde_json::json!({});
-        self.call("getMe", &empty).await
+    pub async fn get_me(&self, params: &GetMeParams) -> Result<User, crate::Error> {
+        self.call("getMe", params).await
     }
 
     /// See [getMyCommands](https://core.telegram.org/bots/api#getmycommands). Returns `Vec<BotCommand>`.
     /// Use this method to get the current list of the bot's commands for the given scope and user
     /// language. Returns an Array of BotCommand objects. If commands aren't set, an empty list is
     /// returned.
-
     pub async fn get_my_commands(
         &self,
         params: &GetMyCommandsParams,
@@ -12556,7 +12528,6 @@ impl Bot {
     /// See [getMyDefaultAdministratorRights](https://core.telegram.org/bots/api#getmydefaultadministratorrights). Returns `ChatAdministratorRights`.
     /// Use this method to get the current default administrator rights of the bot. Returns
     /// ChatAdministratorRights on success.
-
     pub async fn get_my_default_administrator_rights(
         &self,
         params: &GetMyDefaultAdministratorRightsParams,
@@ -12567,7 +12538,6 @@ impl Bot {
     /// See [getMyDescription](https://core.telegram.org/bots/api#getmydescription). Returns `BotDescription`.
     /// Use this method to get the current bot description for the given user language. Returns
     /// BotDescription on success.
-
     pub async fn get_my_description(
         &self,
         params: &GetMyDescriptionParams,
@@ -12578,18 +12548,13 @@ impl Bot {
     /// See [getMyName](https://core.telegram.org/bots/api#getmyname). Returns `BotName`.
     /// Use this method to get the current bot name for the given user language. Returns BotName on
     /// success.
-
-    pub async fn get_my_name(
-        &self,
-        params: &GetMyNameParams,
-    ) -> Result<BotName, crate::Error> {
+    pub async fn get_my_name(&self, params: &GetMyNameParams) -> Result<BotName, crate::Error> {
         self.call("getMyName", params).await
     }
 
     /// See [getMyShortDescription](https://core.telegram.org/bots/api#getmyshortdescription). Returns `BotShortDescription`.
     /// Use this method to get the current bot short description for the given user language. Returns
     /// BotShortDescription on success.
-
     pub async fn get_my_short_description(
         &self,
         params: &GetMyShortDescriptionParams,
@@ -12600,19 +12565,16 @@ impl Bot {
     /// See [getMyStarBalance](https://core.telegram.org/bots/api#getmystarbalance). Returns `StarAmount`.
     /// A method to get the current Telegram Stars balance of the bot. Requires no parameters. On success,
     /// returns a StarAmount object.
-
     pub async fn get_my_star_balance(
         &self,
-        _params: &GetMyStarBalanceParams,
+        params: &GetMyStarBalanceParams,
     ) -> Result<StarAmount, crate::Error> {
-        let empty = serde_json::json!({});
-        self.call("getMyStarBalance", &empty).await
+        self.call("getMyStarBalance", params).await
     }
 
     /// See [getStarTransactions](https://core.telegram.org/bots/api#getstartransactions). Returns `StarTransactions`.
     /// Returns the bot's Telegram Star transactions in chronological order. On success, returns a
     /// StarTransactions object.
-
     pub async fn get_star_transactions(
         &self,
         params: &GetStarTransactionsParams,
@@ -12622,7 +12584,6 @@ impl Bot {
 
     /// See [getStickerSet](https://core.telegram.org/bots/api#getstickerset). Returns `StickerSet`.
     /// Use this method to get a sticker set. On success, a StickerSet object is returned.
-
     pub async fn get_sticker_set(
         &self,
         params: &GetStickerSetParams,
@@ -12633,7 +12594,6 @@ impl Bot {
     /// See [getUpdates](https://core.telegram.org/bots/api#getupdates). Returns `Vec<Update>`.
     /// Use this method to receive incoming updates using long polling ( wiki ). Returns an Array of
     /// Update objects.
-
     pub async fn get_updates(
         &self,
         params: &GetUpdatesParams,
@@ -12644,7 +12604,6 @@ impl Bot {
     /// See [getUserChatBoosts](https://core.telegram.org/bots/api#getuserchatboosts). Returns `UserChatBoosts`.
     /// Use this method to get the list of boosts added to a chat by a user. Requires administrator rights
     /// in the chat. Returns a UserChatBoosts object.
-
     pub async fn get_user_chat_boosts(
         &self,
         params: &GetUserChatBoostsParams,
@@ -12654,7 +12613,6 @@ impl Bot {
 
     /// See [getUserGifts](https://core.telegram.org/bots/api#getusergifts). Returns `OwnedGifts`.
     /// Returns the gifts owned and hosted by a user. Returns OwnedGifts on success.
-
     pub async fn get_user_gifts(
         &self,
         params: &GetUserGiftsParams,
@@ -12665,7 +12623,6 @@ impl Bot {
     /// See [getUserPersonalChatMessages](https://core.telegram.org/bots/api#getuserpersonalchatmessages). Returns `Vec<Message>`.
     /// Use this method to get the last messages from the personal chat (i.e., the chat currently added to
     /// their profile) of a given user. On success, an Array of Message objects is returned.
-
     pub async fn get_user_personal_chat_messages(
         &self,
         params: &GetUserPersonalChatMessagesParams,
@@ -12675,7 +12632,6 @@ impl Bot {
 
     /// See [getUserProfileAudios](https://core.telegram.org/bots/api#getuserprofileaudios). Returns `UserProfileAudios`.
     /// Use this method to get a list of profile audios for a user. Returns a UserProfileAudios object.
-
     pub async fn get_user_profile_audios(
         &self,
         params: &GetUserProfileAudiosParams,
@@ -12685,7 +12641,6 @@ impl Bot {
 
     /// See [getUserProfilePhotos](https://core.telegram.org/bots/api#getuserprofilephotos). Returns `UserProfilePhotos`.
     /// Use this method to get a list of profile pictures for a user. Returns a UserProfilePhotos object.
-
     pub async fn get_user_profile_photos(
         &self,
         params: &GetUserProfilePhotosParams,
@@ -12697,18 +12652,15 @@ impl Bot {
     /// Use this method to get current webhook status. Requires no parameters. On success, returns a
     /// WebhookInfo object. If the bot is using getUpdates , will return an object with the url field
     /// empty.
-
     pub async fn get_webhook_info(
         &self,
-        _params: &GetWebhookInfoParams,
+        params: &GetWebhookInfoParams,
     ) -> Result<WebhookInfo, crate::Error> {
-        let empty = serde_json::json!({});
-        self.call("getWebhookInfo", &empty).await
+        self.call("getWebhookInfo", params).await
     }
 
     /// See [giftPremiumSubscription](https://core.telegram.org/bots/api#giftpremiumsubscription). Returns `bool`.
     /// Gifts a Telegram Premium subscription to the given user. Returns True on success.
-
     pub async fn gift_premium_subscription(
         &self,
         params: &GiftPremiumSubscriptionParams,
@@ -12720,7 +12672,6 @@ impl Bot {
     /// Use this method to hide the 'General' topic in a forum supergroup chat. The bot must be an
     /// administrator in the chat for this to work and must have the can_manage_topics administrator
     /// rights. The topic will be automatically closed if it was open. Returns True on success.
-
     pub async fn hide_general_forum_topic(
         &self,
         params: &HideGeneralForumTopicParams,
@@ -12730,11 +12681,7 @@ impl Bot {
 
     /// See [leaveChat](https://core.telegram.org/bots/api#leavechat). Returns `bool`.
     /// Use this method for your bot to leave a group, supergroup or channel. Returns True on success.
-
-    pub async fn leave_chat(
-        &self,
-        params: &LeaveChatParams,
-    ) -> Result<bool, crate::Error> {
+    pub async fn leave_chat(&self, params: &LeaveChatParams) -> Result<bool, crate::Error> {
         self.call("leaveChat", params).await
     }
 
@@ -12744,13 +12691,8 @@ impl Bot {
     /// receive updates. After a successful call, you can immediately log in on a local server, but will
     /// not be able to log in back to the cloud Bot API server for 10 minutes. Returns True on success.
     /// Requires no parameters.
-
-    pub async fn log_out(
-        &self,
-        _params: &LogOutParams,
-    ) -> Result<bool, crate::Error> {
-        let empty = serde_json::json!({});
-        self.call("logOut", &empty).await
+    pub async fn log_out(&self, params: &LogOutParams) -> Result<bool, crate::Error> {
+        self.call("logOut", params).await
     }
 
     /// See [pinChatMessage](https://core.telegram.org/bots/api#pinchatmessage). Returns `bool`.
@@ -12758,7 +12700,6 @@ impl Bot {
     /// channel direct messages chats, all non-service messages can be pinned. Conversely, the bot must be
     /// an administrator with the 'can_pin_messages' right or the 'can_edit_messages' right to pin
     /// messages in groups and channels respectively. Returns True on success.
-
     pub async fn pin_chat_message(
         &self,
         params: &PinChatMessageParams,
@@ -12769,11 +12710,7 @@ impl Bot {
     /// See [postStory](https://core.telegram.org/bots/api#poststory). Returns `Story`.
     /// Posts a story on behalf of a managed business account. Requires the can_manage_stories business
     /// bot right. Returns Story on success.
-
-    pub async fn post_story(
-        &self,
-        params: &PostStoryParams,
-    ) -> Result<Story, crate::Error> {
+    pub async fn post_story(&self, params: &PostStoryParams) -> Result<Story, crate::Error> {
         self.call("postStory", params).await
     }
 
@@ -12781,7 +12718,6 @@ impl Bot {
     /// Use this method to promote or demote a user in a supergroup or a channel. The bot must be an
     /// administrator in the chat for this to work and must have the appropriate administrator rights.
     /// Pass False for all boolean parameters to demote a user. Returns True on success.
-
     pub async fn promote_chat_member(
         &self,
         params: &PromoteChatMemberParams,
@@ -12792,7 +12728,6 @@ impl Bot {
     /// See [readBusinessMessage](https://core.telegram.org/bots/api#readbusinessmessage). Returns `bool`.
     /// Marks incoming message as read on behalf of a business account. Requires the can_read_messages
     /// business bot right. Returns True on success.
-
     pub async fn read_business_message(
         &self,
         params: &ReadBusinessMessageParams,
@@ -12802,7 +12737,6 @@ impl Bot {
 
     /// See [refundStarPayment](https://core.telegram.org/bots/api#refundstarpayment). Returns `bool`.
     /// Refunds a successful payment in Telegram Stars . Returns True on success.
-
     pub async fn refund_star_payment(
         &self,
         params: &RefundStarPaymentParams,
@@ -12813,7 +12747,6 @@ impl Bot {
     /// See [removeBusinessAccountProfilePhoto](https://core.telegram.org/bots/api#removebusinessaccountprofilephoto). Returns `bool`.
     /// Removes the current profile photo of a managed business account. Requires the
     /// can_edit_profile_photo business bot right. Returns True on success.
-
     pub async fn remove_business_account_profile_photo(
         &self,
         params: &RemoveBusinessAccountProfilePhotoParams,
@@ -12824,7 +12757,6 @@ impl Bot {
     /// See [removeChatVerification](https://core.telegram.org/bots/api#removechatverification). Returns `bool`.
     /// Removes verification from a chat that is currently verified on behalf of the organization
     /// represented by the bot. Returns True on success.
-
     pub async fn remove_chat_verification(
         &self,
         params: &RemoveChatVerificationParams,
@@ -12834,19 +12766,16 @@ impl Bot {
 
     /// See [removeMyProfilePhoto](https://core.telegram.org/bots/api#removemyprofilephoto). Returns `bool`.
     /// Removes the profile photo of the bot. Requires no parameters. Returns True on success.
-
     pub async fn remove_my_profile_photo(
         &self,
-        _params: &RemoveMyProfilePhotoParams,
+        params: &RemoveMyProfilePhotoParams,
     ) -> Result<bool, crate::Error> {
-        let empty = serde_json::json!({});
-        self.call("removeMyProfilePhoto", &empty).await
+        self.call("removeMyProfilePhoto", params).await
     }
 
     /// See [removeUserVerification](https://core.telegram.org/bots/api#removeuserverification). Returns `bool`.
     /// Removes verification from a user who is currently verified on behalf of the organization
     /// represented by the bot. Returns True on success.
-
     pub async fn remove_user_verification(
         &self,
         params: &RemoveUserVerificationParams,
@@ -12858,7 +12787,6 @@ impl Bot {
     /// Use this method to reopen a closed topic in a forum supergroup chat. The bot must be an
     /// administrator in the chat for this to work and must have the can_manage_topics administrator
     /// rights, unless it is the creator of the topic. Returns True on success.
-
     pub async fn reopen_forum_topic(
         &self,
         params: &ReopenForumTopicParams,
@@ -12870,7 +12798,6 @@ impl Bot {
     /// Use this method to reopen a closed 'General' topic in a forum supergroup chat. The bot must be an
     /// administrator in the chat for this to work and must have the can_manage_topics administrator
     /// rights. The topic will be automatically unhidden if it was hidden. Returns True on success.
-
     pub async fn reopen_general_forum_topic(
         &self,
         params: &ReopenGeneralForumTopicParams,
@@ -12881,7 +12808,6 @@ impl Bot {
     /// See [replaceManagedBotToken](https://core.telegram.org/bots/api#replacemanagedbottoken). Returns `String`.
     /// Use this method to revoke the current token of a managed bot and generate a new one. Returns the
     /// new token as String on success.
-
     pub async fn replace_managed_bot_token(
         &self,
         params: &ReplaceManagedBotTokenParams,
@@ -12893,7 +12819,6 @@ impl Bot {
     /// Use this method to replace an existing sticker in a sticker set with a new one. The method is
     /// equivalent to calling deleteStickerFromSet , then addStickerToSet , then setStickerPositionInSet .
     /// Returns True on success.
-
     pub async fn replace_sticker_in_set(
         &self,
         params: &ReplaceStickerInSetParams,
@@ -12906,11 +12831,7 @@ impl Bot {
     /// accounts must be managed by the same bot, and the story on the source account must have been
     /// posted (or reposted) by the bot. Requires the can_manage_stories business bot right for both
     /// business accounts. Returns Story on success.
-
-    pub async fn repost_story(
-        &self,
-        params: &RepostStoryParams,
-    ) -> Result<Story, crate::Error> {
+    pub async fn repost_story(&self, params: &RepostStoryParams) -> Result<Story, crate::Error> {
         self.call("repostStory", params).await
     }
 
@@ -12918,7 +12839,6 @@ impl Bot {
     /// Use this method to restrict a user in a supergroup. The bot must be an administrator in the
     /// supergroup for this to work and must have the appropriate administrator rights. Pass True for all
     /// permissions to lift restrictions from a user. Returns True on success.
-
     pub async fn restrict_chat_member(
         &self,
         params: &RestrictChatMemberParams,
@@ -12931,7 +12851,6 @@ impl Bot {
     /// link is automatically generated. The bot must be an administrator in the chat for this to work and
     /// must have the appropriate administrator rights. Returns the revoked invite link as ChatInviteLink
     /// object.
-
     pub async fn revoke_chat_invite_link(
         &self,
         params: &RevokeChatInviteLinkParams,
@@ -12941,7 +12860,6 @@ impl Bot {
 
     /// See [savePreparedInlineMessage](https://core.telegram.org/bots/api#savepreparedinlinemessage). Returns `PreparedInlineMessage`.
     /// Stores a message that can be sent by a user of a Mini App. Returns a PreparedInlineMessage object.
-
     pub async fn save_prepared_inline_message(
         &self,
         params: &SavePreparedInlineMessageParams,
@@ -12952,7 +12870,6 @@ impl Bot {
     /// See [savePreparedKeyboardButton](https://core.telegram.org/bots/api#savepreparedkeyboardbutton). Returns `PreparedKeyboardButton`.
     /// Stores a keyboard button that can be used by a user within a Mini App. Returns a
     /// PreparedKeyboardButton object.
-
     pub async fn save_prepared_keyboard_button(
         &self,
         params: &SavePreparedKeyboardButtonParams,
@@ -12964,7 +12881,6 @@ impl Bot {
     /// Use this method to send animation files (GIF or H.264/MPEG-4 AVC video without sound). On success,
     /// the sent Message is returned. Bots can currently send animation files of up to 50 MB in size, this
     /// limit may be changed in the future.
-
     pub async fn send_animation(
         &self,
         params: &SendAnimationParams,
@@ -12977,11 +12893,7 @@ impl Bot {
     /// player. Your audio must be in the .MP3 or .M4A format. On success, the sent Message is returned.
     /// Bots can currently send audio files of up to 50 MB in size, this limit may be changed in the
     /// future.
-
-    pub async fn send_audio(
-        &self,
-        params: &SendAudioParams,
-    ) -> Result<Message, crate::Error> {
+    pub async fn send_audio(&self, params: &SendAudioParams) -> Result<Message, crate::Error> {
         self.call("sendAudio", params).await
     }
 
@@ -12989,7 +12901,6 @@ impl Bot {
     /// Use this method when you need to tell the user that something is happening on the bot's side. The
     /// status is set for 5 seconds or less (when a message arrives from your bot, Telegram clients clear
     /// its typing status). Returns True on success.
-
     pub async fn send_chat_action(
         &self,
         params: &SendChatActionParams,
@@ -13001,7 +12912,6 @@ impl Bot {
     /// Use this method to process a received chat join request query by showing a Mini App to the user
     /// before deciding the outcome. Call answerChatJoinRequestQuery to resolve the join request query
     /// based on the user interaction with the Mini App. Returns True on success.
-
     pub async fn send_chat_join_request_web_app(
         &self,
         params: &SendChatJoinRequestWebAppParams,
@@ -13012,7 +12922,6 @@ impl Bot {
     /// See [sendChecklist](https://core.telegram.org/bots/api#sendchecklist). Returns `Message`.
     /// Use this method to send a checklist on behalf of a connected business account. On success, the
     /// sent Message is returned.
-
     pub async fn send_checklist(
         &self,
         params: &SendChecklistParams,
@@ -13022,29 +12931,20 @@ impl Bot {
 
     /// See [sendContact](https://core.telegram.org/bots/api#sendcontact). Returns `Message`.
     /// Use this method to send phone contacts. On success, the sent Message is returned.
-
-    pub async fn send_contact(
-        &self,
-        params: &SendContactParams,
-    ) -> Result<Message, crate::Error> {
+    pub async fn send_contact(&self, params: &SendContactParams) -> Result<Message, crate::Error> {
         self.call("sendContact", params).await
     }
 
     /// See [sendDice](https://core.telegram.org/bots/api#senddice). Returns `Message`.
     /// Use this method to send an animated emoji that will display a random value. On success, the sent
     /// Message is returned.
-
-    pub async fn send_dice(
-        &self,
-        params: &SendDiceParams,
-    ) -> Result<Message, crate::Error> {
+    pub async fn send_dice(&self, params: &SendDiceParams) -> Result<Message, crate::Error> {
         self.call("sendDice", params).await
     }
 
     /// See [sendDocument](https://core.telegram.org/bots/api#senddocument). Returns `Message`.
     /// Use this method to send general files. On success, the sent Message is returned. Bots can
     /// currently send files of any type of up to 50 MB in size, this limit may be changed in the future.
-
     pub async fn send_document(
         &self,
         params: &SendDocumentParams,
@@ -13054,38 +12954,25 @@ impl Bot {
 
     /// See [sendGame](https://core.telegram.org/bots/api#sendgame). Returns `Message`.
     /// Use this method to send a game. On success, the sent Message is returned.
-
-    pub async fn send_game(
-        &self,
-        params: &SendGameParams,
-    ) -> Result<Message, crate::Error> {
+    pub async fn send_game(&self, params: &SendGameParams) -> Result<Message, crate::Error> {
         self.call("sendGame", params).await
     }
 
     /// See [sendGift](https://core.telegram.org/bots/api#sendgift). Returns `bool`.
     /// Sends a gift to the given user or channel chat. The gift can't be converted to Telegram Stars by
     /// the receiver. Returns True on success.
-
-    pub async fn send_gift(
-        &self,
-        params: &SendGiftParams,
-    ) -> Result<bool, crate::Error> {
+    pub async fn send_gift(&self, params: &SendGiftParams) -> Result<bool, crate::Error> {
         self.call("sendGift", params).await
     }
 
     /// See [sendInvoice](https://core.telegram.org/bots/api#sendinvoice). Returns `Message`.
     /// Use this method to send invoices. On success, the sent Message is returned.
-
-    pub async fn send_invoice(
-        &self,
-        params: &SendInvoiceParams,
-    ) -> Result<Message, crate::Error> {
+    pub async fn send_invoice(&self, params: &SendInvoiceParams) -> Result<Message, crate::Error> {
         self.call("sendInvoice", params).await
     }
 
     /// See [sendLivePhoto](https://core.telegram.org/bots/api#sendlivephoto). Returns `Message`.
     /// Use this method to send live photos. On success, the sent Message is returned.
-
     pub async fn send_live_photo(
         &self,
         params: &SendLivePhotoParams,
@@ -13095,7 +12982,6 @@ impl Bot {
 
     /// See [sendLocation](https://core.telegram.org/bots/api#sendlocation). Returns `Message`.
     /// Use this method to send point on the map. On success, the sent Message is returned.
-
     pub async fn send_location(
         &self,
         params: &SendLocationParams,
@@ -13107,7 +12993,6 @@ impl Bot {
     /// Use this method to send a group of photos, live photos, videos, documents or audios as an album.
     /// Documents and audio files can be only grouped in an album with messages of the same type. On
     /// success, an Array of Message objects that were sent is returned.
-
     pub async fn send_media_group(
         &self,
         params: &SendMediaGroupParams,
@@ -13117,11 +13002,7 @@ impl Bot {
 
     /// See [sendMessage](https://core.telegram.org/bots/api#sendmessage). Returns `Message`.
     /// Use this method to send text messages. On success, the sent Message is returned.
-
-    pub async fn send_message(
-        &self,
-        params: &SendMessageParams,
-    ) -> Result<Message, crate::Error> {
+    pub async fn send_message(&self, params: &SendMessageParams) -> Result<Message, crate::Error> {
         self.call("sendMessage", params).await
     }
 
@@ -13130,7 +13011,6 @@ impl Bot {
     /// that the streamed draft is ephemeral and acts as a temporary 30-second preview - once the output
     /// is finalized, you must call sendMessage with the complete message to persist it in the user's
     /// chat. Returns True on success.
-
     pub async fn send_message_draft(
         &self,
         params: &SendMessageDraftParams,
@@ -13140,7 +13020,6 @@ impl Bot {
 
     /// See [sendPaidMedia](https://core.telegram.org/bots/api#sendpaidmedia). Returns `Message`.
     /// Use this method to send paid media. On success, the sent Message is returned.
-
     pub async fn send_paid_media(
         &self,
         params: &SendPaidMediaParams,
@@ -13150,21 +13029,13 @@ impl Bot {
 
     /// See [sendPhoto](https://core.telegram.org/bots/api#sendphoto). Returns `Message`.
     /// Use this method to send photos. On success, the sent Message is returned.
-
-    pub async fn send_photo(
-        &self,
-        params: &SendPhotoParams,
-    ) -> Result<Message, crate::Error> {
+    pub async fn send_photo(&self, params: &SendPhotoParams) -> Result<Message, crate::Error> {
         self.call("sendPhoto", params).await
     }
 
     /// See [sendPoll](https://core.telegram.org/bots/api#sendpoll). Returns `Message`.
     /// Use this method to send a native poll. On success, the sent Message is returned.
-
-    pub async fn send_poll(
-        &self,
-        params: &SendPollParams,
-    ) -> Result<Message, crate::Error> {
+    pub async fn send_poll(&self, params: &SendPollParams) -> Result<Message, crate::Error> {
         self.call("sendPoll", params).await
     }
 
@@ -13172,7 +13043,6 @@ impl Bot {
     /// Use this method to send rich messages. If the message contains a block with a media element, then
     /// the bot must have the right to send the media to the chat. On success, the sent Message is
     /// returned.
-
     pub async fn send_rich_message(
         &self,
         params: &SendRichMessageParams,
@@ -13185,7 +13055,6 @@ impl Bot {
     /// Note that the streamed draft is ephemeral and acts as a temporary 30-second preview - once the
     /// output is finalized, you must call sendRichMessage with the complete message to persist it in the
     /// user's chat. Returns True on success.
-
     pub async fn send_rich_message_draft(
         &self,
         params: &SendRichMessageDraftParams,
@@ -13196,21 +13065,13 @@ impl Bot {
     /// See [sendSticker](https://core.telegram.org/bots/api#sendsticker). Returns `Message`.
     /// Use this method to send static .WEBP, animated .TGS, or video .WEBM stickers. On success, the sent
     /// Message is returned.
-
-    pub async fn send_sticker(
-        &self,
-        params: &SendStickerParams,
-    ) -> Result<Message, crate::Error> {
+    pub async fn send_sticker(&self, params: &SendStickerParams) -> Result<Message, crate::Error> {
         self.call("sendSticker", params).await
     }
 
     /// See [sendVenue](https://core.telegram.org/bots/api#sendvenue). Returns `Message`.
     /// Use this method to send information about a venue. On success, the sent Message is returned.
-
-    pub async fn send_venue(
-        &self,
-        params: &SendVenueParams,
-    ) -> Result<Message, crate::Error> {
+    pub async fn send_venue(&self, params: &SendVenueParams) -> Result<Message, crate::Error> {
         self.call("sendVenue", params).await
     }
 
@@ -13218,18 +13079,13 @@ impl Bot {
     /// Use this method to send video files, Telegram clients support MPEG4 videos (other formats may be
     /// sent as Document ). On success, the sent Message is returned. Bots can currently send video files
     /// of up to 50 MB in size, this limit may be changed in the future.
-
-    pub async fn send_video(
-        &self,
-        params: &SendVideoParams,
-    ) -> Result<Message, crate::Error> {
+    pub async fn send_video(&self, params: &SendVideoParams) -> Result<Message, crate::Error> {
         self.call("sendVideo", params).await
     }
 
     /// See [sendVideoNote](https://core.telegram.org/bots/api#sendvideonote). Returns `Message`.
     /// Use this method to send a rounded square MPEG4 video of up to 1 minute long. On success, the sent
     /// Message is returned.
-
     pub async fn send_video_note(
         &self,
         params: &SendVideoNoteParams,
@@ -13243,18 +13099,13 @@ impl Bot {
     /// in .MP3 format, or in .M4A format (other formats may be sent as Audio or Document ). On success,
     /// the sent Message is returned. Bots can currently send voice messages of up to 50 MB in size, this
     /// limit may be changed in the future.
-
-    pub async fn send_voice(
-        &self,
-        params: &SendVoiceParams,
-    ) -> Result<Message, crate::Error> {
+    pub async fn send_voice(&self, params: &SendVoiceParams) -> Result<Message, crate::Error> {
         self.call("sendVoice", params).await
     }
 
     /// See [setBusinessAccountBio](https://core.telegram.org/bots/api#setbusinessaccountbio). Returns `bool`.
     /// Changes the bio of a managed business account. Requires the can_change_bio business bot right.
     /// Returns True on success.
-
     pub async fn set_business_account_bio(
         &self,
         params: &SetBusinessAccountBioParams,
@@ -13265,7 +13116,6 @@ impl Bot {
     /// See [setBusinessAccountGiftSettings](https://core.telegram.org/bots/api#setbusinessaccountgiftsettings). Returns `bool`.
     /// Changes the privacy settings pertaining to incoming gifts in a managed business account. Requires
     /// the can_change_gift_settings business bot right. Returns True on success.
-
     pub async fn set_business_account_gift_settings(
         &self,
         params: &SetBusinessAccountGiftSettingsParams,
@@ -13276,7 +13126,6 @@ impl Bot {
     /// See [setBusinessAccountName](https://core.telegram.org/bots/api#setbusinessaccountname). Returns `bool`.
     /// Changes the first and last name of a managed business account. Requires the can_change_name
     /// business bot right. Returns True on success.
-
     pub async fn set_business_account_name(
         &self,
         params: &SetBusinessAccountNameParams,
@@ -13287,7 +13136,6 @@ impl Bot {
     /// See [setBusinessAccountProfilePhoto](https://core.telegram.org/bots/api#setbusinessaccountprofilephoto). Returns `bool`.
     /// Changes the profile photo of a managed business account. Requires the can_edit_profile_photo
     /// business bot right. Returns True on success.
-
     pub async fn set_business_account_profile_photo(
         &self,
         params: &SetBusinessAccountProfilePhotoParams,
@@ -13298,7 +13146,6 @@ impl Bot {
     /// See [setBusinessAccountUsername](https://core.telegram.org/bots/api#setbusinessaccountusername). Returns `bool`.
     /// Changes the username of a managed business account. Requires the can_change_username business bot
     /// right. Returns True on success.
-
     pub async fn set_business_account_username(
         &self,
         params: &SetBusinessAccountUsernameParams,
@@ -13309,7 +13156,6 @@ impl Bot {
     /// See [setChatAdministratorCustomTitle](https://core.telegram.org/bots/api#setchatadministratorcustomtitle). Returns `bool`.
     /// Use this method to set a custom title for an administrator in a supergroup promoted by the bot.
     /// Returns True on success.
-
     pub async fn set_chat_administrator_custom_title(
         &self,
         params: &SetChatAdministratorCustomTitleParams,
@@ -13321,7 +13167,6 @@ impl Bot {
     /// Use this method to change the description of a group, a supergroup or a channel. The bot must be
     /// an administrator in the chat for this to work and must have the appropriate administrator rights.
     /// Returns True on success.
-
     pub async fn set_chat_description(
         &self,
         params: &SetChatDescriptionParams,
@@ -13333,7 +13178,6 @@ impl Bot {
     /// Use this method to set a tag for a regular member in a group or a supergroup. The bot must be an
     /// administrator in the chat for this to work and must have the can_manage_tags administrator right.
     /// Returns True on success.
-
     pub async fn set_chat_member_tag(
         &self,
         params: &SetChatMemberTagParams,
@@ -13344,7 +13188,6 @@ impl Bot {
     /// See [setChatMenuButton](https://core.telegram.org/bots/api#setchatmenubutton). Returns `bool`.
     /// Use this method to change the bot's menu button in a private chat, or the default menu button.
     /// Returns True on success.
-
     pub async fn set_chat_menu_button(
         &self,
         params: &SetChatMenuButtonParams,
@@ -13356,7 +13199,6 @@ impl Bot {
     /// Use this method to set default chat permissions for all members. The bot must be an administrator
     /// in the group or a supergroup for this to work and must have the can_restrict_members administrator
     /// rights. Returns True on success.
-
     pub async fn set_chat_permissions(
         &self,
         params: &SetChatPermissionsParams,
@@ -13368,11 +13210,7 @@ impl Bot {
     /// Use this method to set a new profile photo for the chat. Photos can't be changed for private
     /// chats. The bot must be an administrator in the chat for this to work and must have the appropriate
     /// administrator rights. Returns True on success.
-
-    pub async fn set_chat_photo(
-        &self,
-        params: &SetChatPhotoParams,
-    ) -> Result<bool, crate::Error> {
+    pub async fn set_chat_photo(&self, params: &SetChatPhotoParams) -> Result<bool, crate::Error> {
         self.call("setChatPhoto", params).await
     }
 
@@ -13381,7 +13219,6 @@ impl Bot {
     /// in the chat for this to work and must have the appropriate administrator rights. Use the field
     /// can_set_sticker_set optionally returned in getChat requests to check if the bot can use this
     /// method. Returns True on success.
-
     pub async fn set_chat_sticker_set(
         &self,
         params: &SetChatStickerSetParams,
@@ -13393,17 +13230,12 @@ impl Bot {
     /// Use this method to change the title of a chat. Titles can't be changed for private chats. The bot
     /// must be an administrator in the chat for this to work and must have the appropriate administrator
     /// rights. Returns True on success.
-
-    pub async fn set_chat_title(
-        &self,
-        params: &SetChatTitleParams,
-    ) -> Result<bool, crate::Error> {
+    pub async fn set_chat_title(&self, params: &SetChatTitleParams) -> Result<bool, crate::Error> {
         self.call("setChatTitle", params).await
     }
 
     /// See [setCustomEmojiStickerSetThumbnail](https://core.telegram.org/bots/api#setcustomemojistickersetthumbnail). Returns `bool`.
     /// Use this method to set the thumbnail of a custom emoji sticker set. Returns True on success.
-
     pub async fn set_custom_emoji_sticker_set_thumbnail(
         &self,
         params: &SetCustomEmojiStickerSetThumbnailParams,
@@ -13416,7 +13248,6 @@ impl Bot {
     /// message is not an inline message, the Message is returned, otherwise True is returned. Returns an
     /// error, if the new score is not greater than the user's current score in the chat and force is
     /// False .
-
     pub async fn set_game_score(
         &self,
         params: &SetGameScoreParams,
@@ -13426,7 +13257,6 @@ impl Bot {
 
     /// See [setManagedBotAccessSettings](https://core.telegram.org/bots/api#setmanagedbotaccesssettings). Returns `bool`.
     /// Use this method to change the access settings of a managed bot. Returns True on success.
-
     pub async fn set_managed_bot_access_settings(
         &self,
         params: &SetManagedBotAccessSettingsParams,
@@ -13439,7 +13269,6 @@ impl Bot {
     /// be reacted to. Automatically forwarded messages from a channel to its discussion group have the
     /// same available reactions as messages in the channel. Bots can't use paid reactions. Returns True
     /// on success.
-
     pub async fn set_message_reaction(
         &self,
         params: &SetMessageReactionParams,
@@ -13450,7 +13279,6 @@ impl Bot {
     /// See [setMyCommands](https://core.telegram.org/bots/api#setmycommands). Returns `bool`.
     /// Use this method to change the list of the bot's commands. See this manual for more details about
     /// bot commands. Returns True on success.
-
     pub async fn set_my_commands(
         &self,
         params: &SetMyCommandsParams,
@@ -13462,7 +13290,6 @@ impl Bot {
     /// Use this method to change the default administrator rights requested by the bot when it's added as
     /// an administrator to groups or channels. These rights will be suggested to users, but they are free
     /// to modify the list before adding the bot. Returns True on success.
-
     pub async fn set_my_default_administrator_rights(
         &self,
         params: &SetMyDefaultAdministratorRightsParams,
@@ -13473,7 +13300,6 @@ impl Bot {
     /// See [setMyDescription](https://core.telegram.org/bots/api#setmydescription). Returns `bool`.
     /// Use this method to change the bot's description, which is shown in the chat with the bot if the
     /// chat is empty. Returns True on success.
-
     pub async fn set_my_description(
         &self,
         params: &SetMyDescriptionParams,
@@ -13483,17 +13309,12 @@ impl Bot {
 
     /// See [setMyName](https://core.telegram.org/bots/api#setmyname). Returns `bool`.
     /// Use this method to change the bot's name. Returns True on success.
-
-    pub async fn set_my_name(
-        &self,
-        params: &SetMyNameParams,
-    ) -> Result<bool, crate::Error> {
+    pub async fn set_my_name(&self, params: &SetMyNameParams) -> Result<bool, crate::Error> {
         self.call("setMyName", params).await
     }
 
     /// See [setMyProfilePhoto](https://core.telegram.org/bots/api#setmyprofilephoto). Returns `bool`.
     /// Changes the profile photo of the bot. Returns True on success.
-
     pub async fn set_my_profile_photo(
         &self,
         params: &SetMyProfilePhotoParams,
@@ -13504,7 +13325,6 @@ impl Bot {
     /// See [setMyShortDescription](https://core.telegram.org/bots/api#setmyshortdescription). Returns `bool`.
     /// Use this method to change the bot's short description, which is shown on the bot's profile page
     /// and is sent together with the link when users share the bot. Returns True on success.
-
     pub async fn set_my_short_description(
         &self,
         params: &SetMyShortDescriptionParams,
@@ -13516,7 +13336,6 @@ impl Bot {
     /// Informs a user that some of the Telegram Passport elements they provided contains errors. The user
     /// will not be able to re-submit their Passport to you until the errors are fixed (the contents of
     /// the field for which you returned the error must change). Returns True on success.
-
     pub async fn set_passport_data_errors(
         &self,
         params: &SetPassportDataErrorsParams,
@@ -13527,7 +13346,6 @@ impl Bot {
     /// See [setStickerEmojiList](https://core.telegram.org/bots/api#setstickeremojilist). Returns `bool`.
     /// Use this method to change the list of emoji assigned to a regular or custom emoji sticker. The
     /// sticker must belong to a sticker set created by the bot. Returns True on success.
-
     pub async fn set_sticker_emoji_list(
         &self,
         params: &SetStickerEmojiListParams,
@@ -13538,7 +13356,6 @@ impl Bot {
     /// See [setStickerKeywords](https://core.telegram.org/bots/api#setstickerkeywords). Returns `bool`.
     /// Use this method to change search keywords assigned to a regular or custom emoji sticker. The
     /// sticker must belong to a sticker set created by the bot. Returns True on success.
-
     pub async fn set_sticker_keywords(
         &self,
         params: &SetStickerKeywordsParams,
@@ -13549,7 +13366,6 @@ impl Bot {
     /// See [setStickerMaskPosition](https://core.telegram.org/bots/api#setstickermaskposition). Returns `bool`.
     /// Use this method to change the mask position of a mask sticker. The sticker must belong to a
     /// sticker set that was created by the bot. Returns True on success.
-
     pub async fn set_sticker_mask_position(
         &self,
         params: &SetStickerMaskPositionParams,
@@ -13560,7 +13376,6 @@ impl Bot {
     /// See [setStickerPositionInSet](https://core.telegram.org/bots/api#setstickerpositioninset). Returns `bool`.
     /// Use this method to move a sticker in a set created by the bot to a specific position. Returns True
     /// on success.
-
     pub async fn set_sticker_position_in_set(
         &self,
         params: &SetStickerPositionInSetParams,
@@ -13571,7 +13386,6 @@ impl Bot {
     /// See [setStickerSetThumbnail](https://core.telegram.org/bots/api#setstickersetthumbnail). Returns `bool`.
     /// Use this method to set the thumbnail of a regular or mask sticker set. The format of the thumbnail
     /// file must match the format of the stickers in the set. Returns True on success.
-
     pub async fn set_sticker_set_thumbnail(
         &self,
         params: &SetStickerSetThumbnailParams,
@@ -13581,7 +13395,6 @@ impl Bot {
 
     /// See [setStickerSetTitle](https://core.telegram.org/bots/api#setstickersettitle). Returns `bool`.
     /// Use this method to set the title of a created sticker set. Returns True on success.
-
     pub async fn set_sticker_set_title(
         &self,
         params: &SetStickerSetTitleParams,
@@ -13592,7 +13405,6 @@ impl Bot {
     /// See [setUserEmojiStatus](https://core.telegram.org/bots/api#setuseremojistatus). Returns `bool`.
     /// Changes the emoji status for a given user that previously allowed the bot to manage their emoji
     /// status via the Mini App method requestEmojiStatusAccess . Returns True on success.
-
     pub async fn set_user_emoji_status(
         &self,
         params: &SetUserEmojiStatusParams,
@@ -13606,11 +13418,7 @@ impl Bot {
     /// containing a JSON-serialized Update . In case of an unsuccessful request (a request with response
     /// HTTP status code different from 2XY ), we will repeat the request and give up after a reasonable
     /// amount of attempts. Returns True on success.
-
-    pub async fn set_webhook(
-        &self,
-        params: &SetWebhookParams,
-    ) -> Result<bool, crate::Error> {
+    pub async fn set_webhook(&self, params: &SetWebhookParams) -> Result<bool, crate::Error> {
         self.call("setWebhook", params).await
     }
 
@@ -13618,7 +13426,6 @@ impl Bot {
     /// Use this method to stop updating a live location message before live_period expires. On success,
     /// if the message is not an inline message, the edited Message is returned, otherwise True is
     /// returned.
-
     pub async fn stop_message_live_location(
         &self,
         params: &StopMessageLiveLocationParams,
@@ -13629,18 +13436,13 @@ impl Bot {
     /// See [stopPoll](https://core.telegram.org/bots/api#stoppoll). Returns `Poll`.
     /// Use this method to stop a poll which was sent by the bot. On success, the stopped Poll is
     /// returned.
-
-    pub async fn stop_poll(
-        &self,
-        params: &StopPollParams,
-    ) -> Result<Poll, crate::Error> {
+    pub async fn stop_poll(&self, params: &StopPollParams) -> Result<Poll, crate::Error> {
         self.call("stopPoll", params).await
     }
 
     /// See [transferBusinessAccountStars](https://core.telegram.org/bots/api#transferbusinessaccountstars). Returns `bool`.
     /// Transfers Telegram Stars from the business account balance to the bot's balance. Requires the
     /// can_transfer_stars business bot right. Returns True on success.
-
     pub async fn transfer_business_account_stars(
         &self,
         params: &TransferBusinessAccountStarsParams,
@@ -13652,11 +13454,7 @@ impl Bot {
     /// Transfers an owned unique gift to another user. Requires the can_transfer_and_upgrade_gifts
     /// business bot right. Requires can_transfer_stars business bot right if the transfer is paid.
     /// Returns True on success.
-
-    pub async fn transfer_gift(
-        &self,
-        params: &TransferGiftParams,
-    ) -> Result<bool, crate::Error> {
+    pub async fn transfer_gift(&self, params: &TransferGiftParams) -> Result<bool, crate::Error> {
         self.call("transferGift", params).await
     }
 
@@ -13667,7 +13465,6 @@ impl Bot {
     /// user is not a member of the chat, but will be able to join it. So if the user is a member of the
     /// chat they will also be removed from the chat. If you don't want this, use the parameter
     /// only_if_banned . Returns True on success.
-
     pub async fn unban_chat_member(
         &self,
         params: &UnbanChatMemberParams,
@@ -13679,7 +13476,6 @@ impl Bot {
     /// Use this method to unban a previously banned channel chat in a supergroup or channel. The bot must
     /// be an administrator for this to work and must have the appropriate administrator rights. Returns
     /// True on success.
-
     pub async fn unban_chat_sender_chat(
         &self,
         params: &UnbanChatSenderChatParams,
@@ -13691,7 +13487,6 @@ impl Bot {
     /// Use this method to unhide the 'General' topic in a forum supergroup chat. The bot must be an
     /// administrator in the chat for this to work and must have the can_manage_topics administrator
     /// rights. Returns True on success.
-
     pub async fn unhide_general_forum_topic(
         &self,
         params: &UnhideGeneralForumTopicParams,
@@ -13704,7 +13499,6 @@ impl Bot {
     /// direct messages chats, no additional rights are required to unpin all pinned messages. Conversely,
     /// the bot must be an administrator with the 'can_pin_messages' right or the 'can_edit_messages'
     /// right to unpin all pinned messages in groups and channels respectively. Returns True on success.
-
     pub async fn unpin_all_chat_messages(
         &self,
         params: &UnpinAllChatMessagesParams,
@@ -13717,7 +13511,6 @@ impl Bot {
     /// or a private chat with a user. In the case of a supergroup chat the bot must be an administrator
     /// in the chat for this to work and must have the can_pin_messages administrator right in the
     /// supergroup. Returns True on success.
-
     pub async fn unpin_all_forum_topic_messages(
         &self,
         params: &UnpinAllForumTopicMessagesParams,
@@ -13729,7 +13522,6 @@ impl Bot {
     /// Use this method to clear the list of pinned messages in a General forum topic. The bot must be an
     /// administrator in the chat for this to work and must have the can_pin_messages administrator right
     /// in the supergroup. Returns True on success.
-
     pub async fn unpin_all_general_forum_topic_messages(
         &self,
         params: &UnpinAllGeneralForumTopicMessagesParams,
@@ -13742,7 +13534,6 @@ impl Bot {
     /// and channel direct messages chats, all messages can be unpinned. Conversely, the bot must be an
     /// administrator with the 'can_pin_messages' right or the 'can_edit_messages' right to unpin messages
     /// in groups and channels respectively. Returns True on success.
-
     pub async fn unpin_chat_message(
         &self,
         params: &UnpinChatMessageParams,
@@ -13754,11 +13545,7 @@ impl Bot {
     /// Upgrades a given regular gift to a unique gift. Requires the can_transfer_and_upgrade_gifts
     /// business bot right. Additionally requires the can_transfer_stars business bot right if the upgrade
     /// is paid. Returns True on success.
-
-    pub async fn upgrade_gift(
-        &self,
-        params: &UpgradeGiftParams,
-    ) -> Result<bool, crate::Error> {
+    pub async fn upgrade_gift(&self, params: &UpgradeGiftParams) -> Result<bool, crate::Error> {
         self.call("upgradeGift", params).await
     }
 
@@ -13766,7 +13553,6 @@ impl Bot {
     /// Use this method to upload a file with a sticker for later use in the createNewStickerSet ,
     /// addStickerToSet , or replaceStickerInSet methods (the file can be used multiple times). Returns
     /// the uploaded File on success.
-
     pub async fn upload_sticker_file(
         &self,
         params: &UploadStickerFileParams,
@@ -13777,22 +13563,14 @@ impl Bot {
     /// See [verifyChat](https://core.telegram.org/bots/api#verifychat). Returns `bool`.
     /// Verifies a chat on behalf of the organization which is represented by the bot. Returns True on
     /// success.
-
-    pub async fn verify_chat(
-        &self,
-        params: &VerifyChatParams,
-    ) -> Result<bool, crate::Error> {
+    pub async fn verify_chat(&self, params: &VerifyChatParams) -> Result<bool, crate::Error> {
         self.call("verifyChat", params).await
     }
 
     /// See [verifyUser](https://core.telegram.org/bots/api#verifyuser). Returns `bool`.
     /// Verifies a user on behalf of the organization which is represented by the bot. Returns True on
     /// success.
-
-    pub async fn verify_user(
-        &self,
-        params: &VerifyUserParams,
-    ) -> Result<bool, crate::Error> {
+    pub async fn verify_user(&self, params: &VerifyUserParams) -> Result<bool, crate::Error> {
         self.call("verifyUser", params).await
     }
 }

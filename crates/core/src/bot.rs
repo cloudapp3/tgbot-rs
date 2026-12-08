@@ -39,13 +39,17 @@ impl Bot {
     /// Invoke `method` with `params`, returning the decoded `result` field.
     ///
     /// Generated method wrappers (`methods`) all funnel through here, keeping
-    /// governance of retries/backoff centralized like Go's `Bot.SendMessage`.
+    /// error mapping centralized. Retrying is deliberately left to the caller:
+    /// a 429 answer surfaces as [`Error::RateLimited`] carrying Telegram's
+    /// `retry_after`, so retry/backoff policy stays in user (or `tgbot-ext`)
+    /// land instead of being baked into every call.
     pub async fn call<P: Serialize, T: DeserializeOwned>(
         &self,
         method: &'static str,
         params: &P,
     ) -> Result<T, Error> {
-        let raw = self.transport.send(&Call::new(method, params)).await?;
+        let call = Call::new(method, params).map_err(|e| Error::Encode(e.to_string()))?;
+        let raw = self.transport.send(&call).await?;
         unwrap_envelope(&raw)
     }
 }
@@ -101,8 +105,7 @@ mod tests {
 
     #[test]
     fn ok_envelope_unwraps_result() {
-        let out: serde_json::Value =
-            unwrap_envelope(r#"{"ok":true,"result":{"id":42}}"#).unwrap();
+        let out: serde_json::Value = unwrap_envelope(r#"{"ok":true,"result":{"id":42}}"#).unwrap();
         assert_eq!(out, serde_json::json!({"id": 42}));
     }
 
