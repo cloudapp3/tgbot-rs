@@ -1,6 +1,6 @@
 [package]
 name = "tgbot-ext"
-description = "Application layer for tgbot-rs: handler routing, middleware, bounded update dispatch."
+description = "Application layer for tgbot-rs: handler routing, middleware, bounded update dispatch, polling, webhook ingestion, and retry/mock transports."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,5 +8,7 @@ repository.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
 tgbot-rs = { path = "../core" }
 tokio = { workspace = true }

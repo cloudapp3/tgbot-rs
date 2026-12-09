@@ -8,21 +8,28 @@ use serde_json::json;
 use tgbot_rs::chat_id::ChatId;
 use tgbot_rs::input_file::InputFile;
 use tgbot_rs::methods::{
-    SendAudioParams, SendMediaGroupParams, SendMessageParams, SetChatPhotoParams, SetWebhookParams,
+    AddStickerToSetParams, SendAudioParams, SendDocumentParams, SendMediaGroupParams,
+    SendMessageParams, SendVideoParams, SetChatPhotoParams, SetWebhookParams,
     UploadStickerFileParams,
 };
-use tgbot_rs::transport::Call;
+use tgbot_rs::transport::{Call, CallBody, FileStream};
 use tgbot_rs::types::{
     BotCommandScope, BotCommandScopeDefault, ChatMember, InlineKeyboardMarkup, InlineQueryResult,
     InputMediaAnimationUnion, InputMediaAudioUnion, InputMediaPhoto, InputMediaVoiceNote,
-    InputMessageContent, InputRichMessageMedia, MaybeInaccessibleMessage, MenuButton, Message,
-    MessageOrBool, PassportElementError, ReplyMarkup, RevenueWithdrawalState, TransactionPartner,
-    User,
+    InputMessageContent, InputRichMessageMedia, InputSticker, MaybeInaccessibleMessage, MenuButton,
+    Message, MessageOrBool, PassportElementError, ReplyMarkup, RevenueWithdrawalState,
+    TransactionPartner, User,
 };
 use tgbot_rs::{Bot, Error, Transport};
 
 /// Full-fidelity `Message` reply: entities, a reply chain, a discriminated
 /// `pinned_message` union, business metadata.
+const MESSAGE_OK_ENVELOPE: &str = r#"{"ok":true,"result":{
+  "message_id": 4242,
+  "chat": {"id": -1001234567890, "title": "bench", "type": "channel"},
+  "date": 1758847200
+}}"#;
+
 const MESSAGE_RESULT: &str = r#"{
   "message_id": 4242,
   "message_thread_id": 12,
@@ -458,26 +465,154 @@ async fn bot_call_unwraps_envelope_and_names_the_method() {
 
     let call = transport.last_call();
     assert_eq!(call.method, "getMe");
-    assert_eq!(call.body, b"{}");
+    assert_eq!(call.body, CallBody::Json(b"{}".to_vec()));
     assert_eq!(call.body_json().unwrap(), json!({}));
 }
 
 #[tokio::test]
-async fn raw_bytes_input_fails_fast_as_an_encode_error() {
-    let transport = MockTransport::new(r#"{"ok":true,"result":true}"#);
+async fn top_level_bytes_switch_call_to_multipart_with_named_file_parts() {
+    let transport = MockTransport::new(MESSAGE_OK_ENVELOPE);
     let bot = Bot::with_transport("t", transport.clone());
 
-    let params = SendAudioParams::new(
-        ChatId::from(1i64),
-        InputFile::bytes("song.mp3", vec![0xFA, 0xCE]),
-    );
-    let err = bot.send_audio(&params).await.unwrap_err();
-    assert!(matches!(err, Error::Encode(_)), "got: {err:?}");
-    // Nothing was sent over the wire: the failure happened at encode time.
+    let png = vec![0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
+    let params = SendDocumentParams::new(
+        ChatId::username("@vpshub_bench"),
+        InputFile::bytes("bench-card.png", png.clone()),
+    )
+    .caption("VPSHub Bench #42")
+    .disable_content_type_detection(true);
+
+    let msg = bot.send_document(&params).await.unwrap();
+    assert_eq!(msg.message_id, 4242);
+
+    let call = transport.last_call();
+    assert_eq!(call.method, "sendDocument");
+    let form = call.multipart().expect("must promote to multipart");
     assert!(
-        transport.seen.lock().unwrap().is_empty(),
-        "no request may leave the client"
+        form.fields
+            .contains(&("chat_id".into(), "@vpshub_bench".into()))
     );
+    // Multipart text fields must NOT carry surrounding JSON quotes.
+    assert!(
+        form.fields
+            .contains(&("caption".into(), "VPSHub Bench #42".into()))
+    );
+    assert!(
+        form.fields
+            .contains(&("disable_content_type_detection".into(), "true".into()))
+    );
+    assert_eq!(form.files.len(), 1);
+    assert_eq!(form.files[0].part_name, "document");
+    assert_eq!(form.files[0].filename, "bench-card.png");
+    assert_eq!(form.files[0].content_type, "image/png");
+    assert_eq!(&*form.files[0].data, png.as_slice());
+
+    // Multiple top-level file uploads in one call (`video` + `thumbnail` + `cover`).
+    let video_params = SendVideoParams::new(
+        ChatId::from(7i64),
+        InputFile::bytes("clip.mp4", vec![1, 2, 3]),
+    )
+    .thumbnail(InputFile::bytes("thumb.jpg", vec![4, 5]))
+    .cover(InputFile::bytes("cover.webp", vec![6, 7]));
+    let video_call = Call::new("sendVideo", &video_params).unwrap();
+    let video_form = video_call.multipart().unwrap();
+    let part_names: Vec<&str> = video_form
+        .files
+        .iter()
+        .map(|f| f.part_name.as_str())
+        .collect();
+    assert_eq!(part_names, vec!["video", "thumbnail", "cover"]);
+}
+
+#[test]
+fn nested_bytes_in_media_group_and_input_sticker_rewrite_to_attach_uris() {
+    let group = SendMediaGroupParams::new(
+        ChatId::from(100i64),
+        vec![
+            InputMediaAudioUnion::InputMediaPhoto(Box::new(InputMediaPhoto {
+                media: InputFile::bytes("first.png", vec![0xAA, 0xBB]),
+                caption: Some("chart 1".into()),
+                ..Default::default()
+            })),
+            InputMediaAudioUnion::InputMediaPhoto(Box::new(InputMediaPhoto {
+                media: InputFile::file_id("AgACAgExisting"),
+                ..Default::default()
+            })),
+            InputMediaAudioUnion::InputMediaPhoto(Box::new(InputMediaPhoto {
+                media: InputFile::bytes("second.jpg", vec![0xCC, 0xDD]),
+                ..Default::default()
+            })),
+        ],
+    );
+
+    let call = Call::new("sendMediaGroup", &group).unwrap();
+    let form = call
+        .multipart()
+        .expect("nested InputFile::Bytes triggers multipart");
+    assert_eq!(form.files.len(), 2);
+    assert_eq!(form.files[0].part_name, "file_0");
+    assert_eq!(form.files[0].filename, "first.png");
+    assert_eq!(form.files[0].content_type, "image/png");
+    assert_eq!(form.files[1].part_name, "file_1");
+    assert_eq!(form.files[1].filename, "second.jpg");
+    assert_eq!(form.files[1].content_type, "image/jpeg");
+
+    let (_, media_json) = form.fields.iter().find(|(k, _)| k == "media").unwrap();
+    let parsed_media: serde_json::Value = serde_json::from_str(media_json).unwrap();
+    assert_eq!(parsed_media[0]["media"], json!("attach://file_0"));
+    assert_eq!(parsed_media[0]["caption"], json!("chart 1"));
+    assert_eq!(parsed_media[1]["media"], json!("AgACAgExisting"));
+    assert_eq!(parsed_media[2]["media"], json!("attach://file_1"));
+
+    // Nested struct (`AddStickerToSetParams` -> `InputSticker.sticker`).
+    let sticker_params = AddStickerToSetParams::new(
+        42i64,
+        "pack_by_bot",
+        InputSticker {
+            sticker: InputFile::bytes("icon.webp", vec![9, 8, 7]),
+            format: "static".into(),
+            emoji_list: vec!["🦀".into()],
+            ..Default::default()
+        },
+    );
+    let sticker_call = Call::new("addStickerToSet", &sticker_params).unwrap();
+    let sticker_form = sticker_call.multipart().unwrap();
+    assert_eq!(sticker_form.files.len(), 1);
+    assert_eq!(sticker_form.files[0].part_name, "file_0");
+    assert_eq!(sticker_form.files[0].content_type, "image/webp");
+    let (_, sticker_json) = sticker_form
+        .fields
+        .iter()
+        .find(|(k, _)| k == "sticker")
+        .unwrap();
+    let parsed_sticker: serde_json::Value = serde_json::from_str(sticker_json).unwrap();
+    assert_eq!(parsed_sticker["sticker"], json!("attach://file_0"));
+
+    // Direct JSON-only serialization outside `Call::new` still rejects raw bytes.
+    let audio_bytes = SendAudioParams::new(1i64, InputFile::bytes("song.mp3", vec![0xFA, 0xCE]));
+    assert!(serde_json::to_value(&audio_bytes).is_err());
+}
+
+#[tokio::test]
+async fn custom_transport_streams_file_downloads_through_bot() {
+    struct DownloadMock;
+    impl Transport for DownloadMock {
+        fn send(&self, _call: &Call) -> tgbot_rs::transport::BoxFuture<'_, Result<String, Error>> {
+            Box::pin(async { Err(Error::Transport("unused".into())) })
+        }
+
+        fn download_stream(
+            &self,
+            file_path: &str,
+        ) -> tgbot_rs::transport::BoxFuture<'_, Result<FileStream, Error>> {
+            let header = format!("path={file_path}:").into_bytes();
+            Box::pin(async move { Ok(FileStream::from_chunks([header, vec![1, 2, 3, 4]])) })
+        }
+    }
+
+    let bot = Bot::with_transport("t", Arc::new(DownloadMock));
+    let data = bot.download_file("documents/bench_42.png").await.unwrap();
+    assert_eq!(data, b"path=documents/bench_42.png:");
 }
 
 #[tokio::test]

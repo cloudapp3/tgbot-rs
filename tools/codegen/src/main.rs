@@ -62,12 +62,12 @@ fn main() {
             continue;
         }
         for field in &spec.fields {
-            drop(ctx.map_expr(&field.type_expr));
+            drop(ctx.map_field_expr(field));
         }
     }
     for method in &ir.methods {
         for param in &method.params {
-            drop(ctx.map_expr(&param.type_expr));
+            drop(ctx.map_field_expr(param));
         }
         ctx.map_expr(&method.returns);
     }

@@ -8,16 +8,18 @@ Ambos se generan desde una misma pipeline que sigue la documentación oficial
 de la Bot API, por lo que ambos lenguajes se mantienen alineados al mismo
 nivel de API.
 
-> **Estado:** el núcleo generado compila — `types` / `methods` cubren la
-> **Bot API 10.3** (24 de agosto de 2026) con 400 tipos y 185 envoltorios de
-> métodos. `tgbot-ext` (grupos de handlers, middleware, dispatch limitado)
-> sigue siendo un andamiaje.
+> **Estado:** `types` / `methods` cubren la **Bot API 10.3** (24 de agosto de
+> 2026) con 400 tipos, 185 métodos, subidas multipart RFC 7578 en memoria y
+> descargas `getFile` por streaming. `tgbot-ext` incluye grupos de handlers con
+> prioridad, middleware, dispatch acotado, long polling, webhook
+> `AckAfterEnqueue`, transporte de reintentos y mock sin puertos.
 
 ## Instalación
 
 ```toml
 [dependencies]
 tgbot-rs = { git = "https://github.com/cloudapp3/tgbot-rs", features = ["http"] }
+tgbot-ext = { git = "https://github.com/cloudapp3/tgbot-rs" }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
@@ -46,11 +48,9 @@ async fn main() -> Result<(), tgbot_rs::Error> {
 ```
 
 Todos los envoltorios generados confluyen en [`Bot::call`], de modo que el
-mapeo de errores permanece centralizado. La política de reintentos queda en
-manos del autor de la llamada: las respuestas 429 se presentan como
-`Error::RateLimited` llevando el `retry_after` de Telegram, y tú decides
-cuándo y cuántas veces reintentar (un futuro middleware de `tgbot-ext`
-ofrecerá una implementación lista para usar).
+mapeo de errores permanece centralizado. Las respuestas 429 se presentan como
+`Error::RateLimited` llevando el `retry_after` de Telegram, y
+`tgbot_ext::RetryTransport` ofrece reintentos selectivos listos para usar.
 
 ## Principios de diseño
 
@@ -68,12 +68,18 @@ La misma ética que el SDK de Go, traducida a modismos de Rust:
   verificaciones de hash que en Go, más `cargo-semver-checks` para el desvío
   de la API pública.
 
+## En producción
+
+- **[vmbot-rs](https://github.com/cloudapp3/vmbot-rs)** — Bot anti-spam para grupos de Telegram sin captcha en un solo binario Rust (hermano en Go: [cloudapp3/vmbot](https://github.com/cloudapp3/vmbot)).
+- **[VPSHub](https://vpshub.bestcheapvps.org)** — Alertas de stock VPS en tiempo real y proxy en streaming de tarjetas benchmark vía `Bot::download_file_stream`.
+- **[KKTT News](https://kktt.net/en-US/news/)** — Resúmenes automatizados de noticias de IA e infraestructura en canales de Telegram.
+
 ## Estructura del workspace
 
 | Ruta | Propósito |
 |---|---|
 | `crates/core` | crate `tgbot-rs`: cliente, frontera de transporte, errores, uniones manuales |
-| `crates/ext` | crate `tgbot-ext`: grupos de handlers, middleware, dispatch limitado |
+| `crates/ext` | crate `tgbot-ext`: grupos de handlers, middleware, dispatch limitado, polling y webhook |
 | `tools/codegen` | emisor en Rust que consume el IR compartido de apigen |
 
 ## Desarrollo

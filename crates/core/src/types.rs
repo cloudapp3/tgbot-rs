@@ -5558,7 +5558,7 @@ pub struct InputMediaAnimation {
     /// pass an HTTP URL for Telegram to get a file from the Internet, or pass
     /// “attach://<file_attach_name>” to upload a new one using multipart/form-data under
     /// <file_attach_name> name. More information on Sending Files »
-    pub media: String,
+    pub media: crate::input_file::InputFile,
     /// Optional . Thumbnail of the file sent; can be ignored if thumbnail generation for the file is
     /// supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A
     /// thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using
@@ -5566,7 +5566,7 @@ pub struct InputMediaAnimation {
     /// pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under
     /// <file_attach_name>. More information on Sending Files »
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub thumbnail: Option<String>,
+    pub thumbnail: Option<crate::input_file::InputFile>,
     /// Optional . Caption of the animation to be sent, 0-1024 characters after entities parsing
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub caption: Option<String>,
@@ -5623,7 +5623,7 @@ pub struct InputMediaAudio {
     /// pass an HTTP URL for Telegram to get a file from the Internet, or pass
     /// “attach://<file_attach_name>” to upload a new one using multipart/form-data under
     /// <file_attach_name> name. More information on Sending Files »
-    pub media: String,
+    pub media: crate::input_file::InputFile,
     /// Optional . Thumbnail of the file sent; can be ignored if thumbnail generation for the file is
     /// supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A
     /// thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using
@@ -5631,7 +5631,7 @@ pub struct InputMediaAudio {
     /// pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under
     /// <file_attach_name>. More information on Sending Files »
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub thumbnail: Option<String>,
+    pub thumbnail: Option<crate::input_file::InputFile>,
     /// Optional . Caption of the audio to be sent, 0-1024 characters after entities parsing
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub caption: Option<String>,
@@ -5680,7 +5680,7 @@ pub struct InputMediaDocument {
     /// pass an HTTP URL for Telegram to get a file from the Internet, or pass
     /// “attach://<file_attach_name>” to upload a new one using multipart/form-data under
     /// <file_attach_name> name. More information on Sending Files »
-    pub media: String,
+    pub media: crate::input_file::InputFile,
     /// Optional . Thumbnail of the file sent; can be ignored if thumbnail generation for the file is
     /// supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A
     /// thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using
@@ -5688,7 +5688,7 @@ pub struct InputMediaDocument {
     /// pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under
     /// <file_attach_name>. More information on Sending Files »
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub thumbnail: Option<String>,
+    pub thumbnail: Option<crate::input_file::InputFile>,
     /// Optional . Caption of the document to be sent, 0-1024 characters after entities parsing
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub caption: Option<String>,
@@ -5749,12 +5749,12 @@ pub struct InputMediaLivePhoto {
     /// (recommended) or pass “attach://<file_attach_name>” to upload a new one using multipart/form-data
     /// under <file_attach_name> name. More information on Sending Files » . Sending live photos by a URL
     /// is currently unsupported.
-    pub media: String,
+    pub media: crate::input_file::InputFile,
     /// The static photo to send. Pass a file_id to send a file that exists on the Telegram servers
     /// (recommended) or pass “attach://<file_attach_name>” to upload a new one using multipart/form-data
     /// under <file_attach_name> name. More information on Sending Files » . Sending live photos by a URL
     /// is currently unsupported.
-    pub photo: String,
+    pub photo: crate::input_file::InputFile,
     /// Optional . Caption of the live photo to be sent, 0-1024 characters after entities parsing
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub caption: Option<String>,
@@ -5825,7 +5825,7 @@ pub struct InputMediaPhoto {
     /// pass an HTTP URL for Telegram to get a file from the Internet, or pass
     /// “attach://<file_attach_name>” to upload a new one using multipart/form-data under
     /// <file_attach_name> name. More information on Sending Files »
-    pub media: String,
+    pub media: crate::input_file::InputFile,
     /// Optional . Caption of the photo to be sent, 0-1024 characters after entities parsing
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub caption: Option<String>,
@@ -5869,7 +5869,7 @@ pub struct InputMediaSticker {
     /// pass an HTTP URL for Telegram to get a .WEBP sticker from the Internet, or pass
     /// “attach://<file_attach_name>” to upload a new .WEBP, .TGS, or .WEBM sticker using
     /// multipart/form-data under <file_attach_name> name. More information on Sending Files »
-    pub media: String,
+    pub media: crate::input_file::InputFile,
     /// Optional . Emoji associated with the sticker; only for just uploaded stickers
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub emoji: Option<String>,
@@ -5940,7 +5940,7 @@ pub struct InputMediaVideo {
     /// pass an HTTP URL for Telegram to get a file from the Internet, or pass
     /// “attach://<file_attach_name>” to upload a new one using multipart/form-data under
     /// <file_attach_name> name. More information on Sending Files »
-    pub media: String,
+    pub media: crate::input_file::InputFile,
     /// Optional . Thumbnail of the file sent; can be ignored if thumbnail generation for the file is
     /// supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A
     /// thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using
@@ -5948,13 +5948,13 @@ pub struct InputMediaVideo {
     /// pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under
     /// <file_attach_name>. More information on Sending Files »
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub thumbnail: Option<String>,
+    pub thumbnail: Option<crate::input_file::InputFile>,
     /// Optional . Cover for the video in the message. Pass a file_id to send a file that exists on the
     /// Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or
     /// pass “attach://<file_attach_name>” to upload a new one using multipart/form-data under
     /// <file_attach_name> name. More information on Sending Files »
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub cover: Option<String>,
+    pub cover: Option<crate::input_file::InputFile>,
     /// Optional . Start timestamp for the video in the message
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub start_timestamp: Option<i64>,
@@ -6020,7 +6020,7 @@ pub struct InputMediaVoiceNote {
     /// pass an HTTP URL for Telegram to get a file from the Internet, or pass
     /// "attach://<file_attach_name>" to upload a new one using multipart/form-data under
     /// <file_attach_name> name. More information on Sending Files »
-    pub media: String,
+    pub media: crate::input_file::InputFile,
     /// Optional . Caption of the voice message to be sent, 0-1024 characters after entities parsing
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub caption: Option<String>,
@@ -6060,12 +6060,12 @@ pub struct InputPaidMediaLivePhoto {
     /// (recommended) or pass “attach://<file_attach_name>” to upload a new one using multipart/form-data
     /// under <file_attach_name> name. More information on Sending Files » . Sending live photos by a URL
     /// is currently unsupported.
-    pub media: String,
+    pub media: crate::input_file::InputFile,
     /// The static photo to send. Pass a file_id to send a file that exists on the Telegram servers
     /// (recommended) or pass “attach://<file_attach_name>” to upload a new one using multipart/form-data
     /// under <file_attach_name> name. More information on Sending Files » . Sending live photos by a URL
     /// is currently unsupported.
-    pub photo: String,
+    pub photo: crate::input_file::InputFile,
 }
 
 impl Default for InputPaidMediaLivePhoto {
@@ -6088,7 +6088,7 @@ pub struct InputPaidMediaPhoto {
     /// pass an HTTP URL for Telegram to get a file from the Internet, or pass
     /// “attach://<file_attach_name>” to upload a new one using multipart/form-data under
     /// <file_attach_name> name. More information on Sending Files »
-    pub media: String,
+    pub media: crate::input_file::InputFile,
 }
 
 impl Default for InputPaidMediaPhoto {
@@ -6110,7 +6110,7 @@ pub struct InputPaidMediaVideo {
     /// pass an HTTP URL for Telegram to get a file from the Internet, or pass
     /// “attach://<file_attach_name>” to upload a new one using multipart/form-data under
     /// <file_attach_name> name. More information on Sending Files »
-    pub media: String,
+    pub media: crate::input_file::InputFile,
     /// Optional . Thumbnail of the file sent; can be ignored if thumbnail generation for the file is
     /// supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A
     /// thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using
@@ -6118,13 +6118,13 @@ pub struct InputPaidMediaVideo {
     /// pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under
     /// <file_attach_name>. More information on Sending Files »
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub thumbnail: Option<String>,
+    pub thumbnail: Option<crate::input_file::InputFile>,
     /// Optional . Cover for the video in the message. Pass a file_id to send a file that exists on the
     /// Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or
     /// pass “attach://<file_attach_name>” to upload a new one using multipart/form-data under
     /// <file_attach_name> name. More information on Sending Files »
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub cover: Option<String>,
+    pub cover: Option<crate::input_file::InputFile>,
     /// Optional . Start timestamp for the video in the message
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub start_timestamp: Option<i64>,
@@ -6186,7 +6186,7 @@ pub struct InputProfilePhotoAnimated {
     /// The animated profile photo. Profile photos can't be reused and can only be uploaded as a new file,
     /// so you can pass “attach://<file_attach_name>” if the photo was uploaded using multipart/form-data
     /// under <file_attach_name>. More information on Sending Files »
-    pub animation: String,
+    pub animation: crate::input_file::InputFile,
     /// Optional . Timestamp in seconds of the frame that will be used as the static profile photo.
     /// Defaults to 0.0.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -6212,7 +6212,7 @@ pub struct InputProfilePhotoStatic {
     /// The static profile photo. Profile photos can't be reused and can only be uploaded as a new file,
     /// so you can pass “attach://<file_attach_name>” if the photo was uploaded using multipart/form-data
     /// under <file_attach_name>. More information on Sending Files »
-    pub photo: String,
+    pub photo: crate::input_file::InputFile,
 }
 
 impl Default for InputProfilePhotoStatic {
@@ -6781,7 +6781,7 @@ pub struct InputSticker {
     /// “attach://<file_attach_name>” to upload a new file using multipart/form-data under
     /// <file_attach_name> name. Animated and video stickers can't be uploaded via HTTP URL. More
     /// information on Sending Files »
-    pub sticker: String,
+    pub sticker: crate::input_file::InputFile,
     /// Format of the added sticker, must be one of “static” for a .WEBP or .PNG image, “animated” for a
     /// .TGS animation, “video” for a .WEBM video
     pub format: String,
@@ -6806,7 +6806,7 @@ pub struct InputStoryContentPhoto {
     /// The photo can't be reused and can only be uploaded as a new file, so you can pass
     /// “attach://<file_attach_name>” if the photo was uploaded using multipart/form-data under
     /// <file_attach_name>. More information on Sending Files »
-    pub photo: String,
+    pub photo: crate::input_file::InputFile,
 }
 
 impl Default for InputStoryContentPhoto {
@@ -6829,7 +6829,7 @@ pub struct InputStoryContentVideo {
     /// video can't be reused and can only be uploaded as a new file, so you can pass
     /// “attach://<file_attach_name>” if the video was uploaded using multipart/form-data under
     /// <file_attach_name>. More information on Sending Files »
-    pub video: String,
+    pub video: crate::input_file::InputFile,
     /// Optional . Precise duration of the video in seconds; 0-60
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub duration: Option<f64>,

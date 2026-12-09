@@ -31,7 +31,7 @@ struct OutField {
 impl OutField {
     fn new(field: &IrField, owner: &str, ctx: &mut CodegenContext) -> Self {
         let original = field.type_expr.clone();
-        let rust_ty = ctx.map_expr(&original);
+        let rust_ty = ctx.map_field_expr(field);
         let unresolved = rust_ty == "serde_json::Value";
         Self {
             raw_name: field.name.clone(),
@@ -374,7 +374,10 @@ fn constructor_arg_type(field: &OutField) -> String {
 
 /// Types with a convenient `From` conversion receive `impl Into<_>` bounds.
 fn takes_into_bounded_arg(rust_ty: &str) -> bool {
-    matches!(rust_ty, "String" | "i64" | "f64" | "crate::chat_id::ChatId")
+    matches!(
+        rust_ty,
+        "String" | "i64" | "f64" | "crate::chat_id::ChatId" | "crate::input_file::InputFile"
+    )
 }
 
 fn setter_name(field_ident: &str) -> String {

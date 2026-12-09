@@ -7,22 +7,24 @@ Strongly typed Telegram Bot API SDK for Rust — the Rust sibling of
 from one generation pipeline that tracks the official Bot API documentation,
 so both languages stay aligned at the same API level.
 
-> **Status:** the generated core compiles — `types` / `methods` cover
-> **Bot API 10.3** (August 24, 2026) with 400 types and 185 method wrappers.
-> `tgbot-ext` (handler groups, middleware, bounded dispatch) is still
-> scaffolding.
+> **Status:** `types` / `methods` cover **Bot API 10.3** (August 24, 2026)
+> with 400 types, 185 method wrappers, zero-disk RFC 7578 multipart uploads,
+> and streaming `getFile` downloads. `tgbot-ext` provides priority handler
+> groups, middleware, bounded update dispatch, long polling, `AckAfterEnqueue`
+> webhook ingestion, selective retry transport, and a zero-port mock transport.
 
 ## Install
 
 ```toml
 [dependencies]
 tgbot-rs = { git = "https://github.com/cloudapp3/tgbot-rs", features = ["http"] }
+tgbot-ext = { git = "https://github.com/cloudapp3/tgbot-rs" }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
-The default build pulls in no HTTP stack; the `http` feature opts into the
-built-in `reqwest` + rustls transport. A crates.io release is planned — until
-then, depend on the git repository as above.
+The default `tgbot-rs` build pulls in no HTTP stack; the `http` feature opts
+into the built-in `reqwest` + rustls transport. A crates.io release is planned —
+until then, depend on the git repository as above.
 
 ## Quick start
 
@@ -44,10 +46,9 @@ async fn main() -> Result<(), tgbot_rs::Error> {
 ```
 
 Every generated wrapper funnels through [`Bot::call`], keeping error mapping
-centralized. Retry policy stays with the caller: 429 answers surface as
-`Error::RateLimited` carrying Telegram's `retry_after`, so you decide when and
-how often to retry (a future `tgbot-ext` middleware will offer one out of the
-box).
+centralized. 429 answers surface as `Error::RateLimited` carrying Telegram's
+`retry_after`, and `tgbot_ext::RetryTransport` offers selective idempotent
+retries out of the box.
 
 ## Design principles
 
@@ -58,18 +59,24 @@ Same ethos as the Go SDK, translated to Rust idioms:
 - **Light default build** — no HTTP stack by default; opt in via the `http`
   feature (`reqwest` + rustls), or plug your own [`Transport`].
 - **Typed unions** — `ChatId` and friends decode both wire shapes; complex
-  unions map to serde enums.
+  unions map to zero-shadowing serde enums.
 - **Structured errors** — 429 answers surface as `Error::RateLimited` carrying
-  Telegram's `retry_after`.
+  Telegram's `retry_after`, with automatic Bot Token redaction on errors.
 - **Governed snapshots** — same machine-readable manifest + hash checks as Go,
   plus `cargo-semver-checks` for public-API drift.
+
+## Used in Production
+
+- **[vmbot-rs](https://github.com/cloudapp3/vmbot-rs)** — Zero-captcha single-binary Rust Telegram group anti-ad bot with multi-tenant public-utility hosting (Go sibling: [cloudapp3/vmbot](https://github.com/cloudapp3/vmbot)).
+- **[VPSHub](https://vpshub.bestcheapvps.org)** — Real-time VPS restock push alerts and zero-disk Retina benchmark share-card streaming proxy powered by `Bot::download_file_stream`.
+- **[KKTT News](https://kktt.net/en-US/news/)** — Automated real-time AI and infrastructure news briefings delivered via Telegram channels.
 
 ## Workspace layout
 
 | Path | Purpose |
 |---|---|
-| `crates/core` | `tgbot-rs` crate: client, transport seam, errors, manual unions |
-| `crates/ext` | `tgbot-ext` crate: handler groups, middleware, bounded dispatch |
+| `crates/core` | `tgbot-rs` crate: client, transport seam, multipart, errors, manual unions |
+| `crates/ext` | `tgbot-ext` crate: priority handler groups, middleware, bounded dispatch, polling & webhook |
 | `tools/codegen` | Rust emitter consuming the shared apigen IR |
 
 ## Development

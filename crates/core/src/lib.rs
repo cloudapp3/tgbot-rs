@@ -8,11 +8,11 @@
 //!
 //! * `types` / `methods` — generated from the official docs via the shared IR
 //!   (see `tools/codegen/README.md`); regenerate, never hand-edit.
-//! * `chat_id`, `input_file` — hand-maintained union helpers that generated
-//!   code references.
-//! * `transport` — pluggable HTTP boundary; the optional built-in HTTPS
-//!   transport lives behind the `http` feature so the default build stays
-//!   dependency-light.
+//! * `chat_id`, `input_file`, `multipart` — hand-maintained union helpers and
+//!   RFC 7578 multipart framing referenced by generated code and transports.
+//! * `transport` — pluggable HTTP boundary (JSON, multipart uploads, and
+//!   streaming `getFile` downloads); the optional built-in HTTPS transport
+//!   lives behind the `http` feature so the default build stays dependency-light.
 //!
 //! ```no_run
 //! # #[cfg(feature = "http")]
@@ -34,6 +34,7 @@ pub mod chat_id;
 pub mod error;
 pub mod input_file;
 pub mod methods;
+pub mod multipart;
 pub mod transport;
 pub mod types;
 
@@ -43,4 +44,5 @@ pub use bot::Bot;
 pub use chat_id::ChatId;
 pub use error::Error;
 pub use input_file::InputFile;
-pub use transport::Transport;
+pub use multipart::{MultipartFile, MultipartForm};
+pub use transport::{CallBody, FileStream, Transport};

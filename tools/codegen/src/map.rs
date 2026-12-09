@@ -131,6 +131,16 @@ impl CodegenContext {
         ctx
     }
 
+    /// Resolve one field's doc expression into its Rust type string, upgrading
+    /// `"String"` fields whose prose explicitly documents `"attach://"` uploads
+    /// (such as `InputMediaPhoto.media` or `InputSticker.sticker`) to `InputFile`.
+    pub fn map_field_expr(&mut self, field: &crate::model::IrField) -> String {
+        if field.type_expr.trim() == "String" && field.description.contains("attach://") {
+            return "crate::input_file::InputFile".into();
+        }
+        self.map_expr(&field.type_expr)
+    }
+
     /// Resolve one doc-style expression into its Rust type string.
     pub fn map_expr(&mut self, expr: &str) -> String {
         let expr = expr.trim();
@@ -281,6 +291,7 @@ impl CodegenContext {
             for field in &spec.fields {
                 if field.required
                     && field.type_expr.trim() == "String"
+                    && !field.description.contains("attach://")
                     && let Some(lit) = extract_tag_literal(&field.description)
                 {
                     tags.push((field.name.clone(), lit));
@@ -332,7 +343,7 @@ impl CodegenContext {
             let fields = spec
                 .fields
                 .iter()
-                .map(|f| (f.required, self.map_expr(&f.type_expr)))
+                .map(|f| (f.required, self.map_field_expr(f)))
                 .collect();
             mapped.push((spec.name.clone(), fields));
         }
@@ -453,8 +464,13 @@ impl CodegenContext {
             return true; // Vec<T> supplies Default for any T
         }
         match rust_ty {
-            "i64" | "f64" | "bool" | "String" | "serde_json::Value" => true,
-            "crate::chat_id::ChatId" | "crate::input_file::InputFile" => false,
+            "i64"
+            | "f64"
+            | "bool"
+            | "String"
+            | "serde_json::Value"
+            | "crate::input_file::InputFile" => true,
+            "crate::chat_id::ChatId" => false,
             name => {
                 if self.enums.iter().any(|def| def.name == name) {
                     return false;
@@ -1214,6 +1230,28 @@ mod tests {
             !ctx.box_variants
                 .contains(&("MessageUnion".into(), "Tiny".into()))
         );
+    }
+
+    #[test]
+    fn attach_protocol_string_fields_upgrade_to_input_file() {
+        let mut ctx = ctx();
+        let attach_field = IrField {
+            name: "media".into(),
+            type_expr: "String".into(),
+            required: true,
+            description: "Pass file_id, URL, or “attach://<file_attach_name>” to upload.".into(),
+        };
+        let plain_field = IrField {
+            name: "caption".into(),
+            type_expr: "String".into(),
+            required: false,
+            description: "Media caption, 0-1024 characters.".into(),
+        };
+        assert_eq!(
+            ctx.map_field_expr(&attach_field),
+            "crate::input_file::InputFile"
+        );
+        assert_eq!(ctx.map_field_expr(&plain_field), "String");
     }
 
     #[test]

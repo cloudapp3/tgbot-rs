@@ -1,11 +1,12 @@
-//! Client façade over a [`Transport`]: envelope unwrapping and typed decoding.
+//! Client façade over a [`Transport`]: envelope unwrapping, typed decoding,
+//! and streaming file downloads.
 
 use std::sync::Arc;
 
 use serde::{Serialize, de::DeserializeOwned};
 
 use crate::error::Error;
-use crate::transport::{Call, Transport};
+use crate::transport::{Call, FileStream, Transport};
 
 /// A bot bound to its token and one transport instance.
 #[derive(Clone)]
@@ -39,10 +40,8 @@ impl Bot {
     /// Invoke `method` with `params`, returning the decoded `result` field.
     ///
     /// Generated method wrappers (`methods`) all funnel through here, keeping
-    /// error mapping centralized. Retrying is deliberately left to the caller:
-    /// a 429 answer surfaces as [`Error::RateLimited`] carrying Telegram's
-    /// `retry_after`, so retry/backoff policy stays in user (or `tgbot-ext`)
-    /// land instead of being baked into every call.
+    /// error mapping centralized. Requests carrying [`crate::InputFile::Bytes`]
+    /// automatically switch from single-pass JSON to `multipart/form-data`.
     pub async fn call<P: Serialize, T: DeserializeOwned>(
         &self,
         method: &'static str,
@@ -51,6 +50,20 @@ impl Bot {
         let call = Call::new(method, params).map_err(|e| Error::Encode(e.to_string()))?;
         let raw = self.transport.send(&call).await?;
         unwrap_envelope(&raw)
+    }
+
+    /// Stream a file from Telegram (`/file/bot<token>/<file_path>`) chunk by
+    /// chunk using the `file_path` returned by [`Bot::get_file`].
+    ///
+    /// Designed for zero-disk reverse proxies and large media pipelines so
+    /// callers never need to construct raw token-bearing download URLs.
+    pub async fn download_file_stream(&self, file_path: &str) -> Result<FileStream, Error> {
+        self.transport.download_stream(file_path).await
+    }
+
+    /// Download a file from Telegram (`/file/bot<token>/<file_path>`) into memory.
+    pub async fn download_file(&self, file_path: &str) -> Result<Vec<u8>, Error> {
+        self.transport.download(file_path).await
     }
 }
 

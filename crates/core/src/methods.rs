@@ -5398,7 +5398,7 @@ impl SendAnimationParams {
     #[must_use]
     pub fn new(
         chat_id: impl Into<crate::chat_id::ChatId>,
-        animation: crate::input_file::InputFile,
+        animation: impl Into<crate::input_file::InputFile>,
     ) -> Self {
         Self {
             business_connection_id: None,
@@ -5406,7 +5406,7 @@ impl SendAnimationParams {
             message_thread_id: None,
             direct_messages_topic_id: None,
             ephemeral_message_parameters: None,
-            animation,
+            animation: animation.into(),
             duration: None,
             width: None,
             height: None,
@@ -5477,8 +5477,8 @@ impl SendAnimationParams {
 
     /// Sets `InputFile or String`.
     #[must_use]
-    pub fn thumbnail(mut self, value: crate::input_file::InputFile) -> Self {
-        self.thumbnail = Some(value);
+    pub fn thumbnail(mut self, value: impl Into<crate::input_file::InputFile>) -> Self {
+        self.thumbnail = Some(value.into());
         self
     }
 
@@ -5655,7 +5655,7 @@ impl SendAudioParams {
     #[must_use]
     pub fn new(
         chat_id: impl Into<crate::chat_id::ChatId>,
-        audio: crate::input_file::InputFile,
+        audio: impl Into<crate::input_file::InputFile>,
     ) -> Self {
         Self {
             business_connection_id: None,
@@ -5663,7 +5663,7 @@ impl SendAudioParams {
             message_thread_id: None,
             direct_messages_topic_id: None,
             ephemeral_message_parameters: None,
-            audio,
+            audio: audio.into(),
             caption: None,
             parse_mode: None,
             caption_entities: None,
@@ -5753,8 +5753,8 @@ impl SendAudioParams {
 
     /// Sets `InputFile or String`.
     #[must_use]
-    pub fn thumbnail(mut self, value: crate::input_file::InputFile) -> Self {
-        self.thumbnail = Some(value);
+    pub fn thumbnail(mut self, value: impl Into<crate::input_file::InputFile>) -> Self {
+        self.thumbnail = Some(value.into());
         self
     }
 
@@ -6382,7 +6382,7 @@ impl SendDocumentParams {
     #[must_use]
     pub fn new(
         chat_id: impl Into<crate::chat_id::ChatId>,
-        document: crate::input_file::InputFile,
+        document: impl Into<crate::input_file::InputFile>,
     ) -> Self {
         Self {
             business_connection_id: None,
@@ -6390,7 +6390,7 @@ impl SendDocumentParams {
             message_thread_id: None,
             direct_messages_topic_id: None,
             ephemeral_message_parameters: None,
-            document,
+            document: document.into(),
             thumbnail: None,
             caption: None,
             parse_mode: None,
@@ -6436,8 +6436,8 @@ impl SendDocumentParams {
 
     /// Sets `InputFile or String`.
     #[must_use]
-    pub fn thumbnail(mut self, value: crate::input_file::InputFile) -> Self {
-        self.thumbnail = Some(value);
+    pub fn thumbnail(mut self, value: impl Into<crate::input_file::InputFile>) -> Self {
+        self.thumbnail = Some(value.into());
         self
     }
 
@@ -7156,8 +7156,8 @@ impl SendLivePhotoParams {
     #[must_use]
     pub fn new(
         chat_id: impl Into<crate::chat_id::ChatId>,
-        live_photo: crate::input_file::InputFile,
-        photo: crate::input_file::InputFile,
+        live_photo: impl Into<crate::input_file::InputFile>,
+        photo: impl Into<crate::input_file::InputFile>,
     ) -> Self {
         Self {
             business_connection_id: None,
@@ -7165,8 +7165,8 @@ impl SendLivePhotoParams {
             message_thread_id: None,
             direct_messages_topic_id: None,
             ephemeral_message_parameters: None,
-            live_photo,
-            photo,
+            live_photo: live_photo.into(),
+            photo: photo.into(),
             caption: None,
             parse_mode: None,
             caption_entities: None,
@@ -8170,7 +8170,7 @@ impl SendPhotoParams {
     #[must_use]
     pub fn new(
         chat_id: impl Into<crate::chat_id::ChatId>,
-        photo: crate::input_file::InputFile,
+        photo: impl Into<crate::input_file::InputFile>,
     ) -> Self {
         Self {
             business_connection_id: None,
@@ -8178,7 +8178,7 @@ impl SendPhotoParams {
             message_thread_id: None,
             direct_messages_topic_id: None,
             ephemeral_message_parameters: None,
-            photo,
+            photo: photo.into(),
             caption: None,
             parse_mode: None,
             caption_entities: None,
@@ -8982,7 +8982,7 @@ impl SendStickerParams {
     #[must_use]
     pub fn new(
         chat_id: impl Into<crate::chat_id::ChatId>,
-        sticker: crate::input_file::InputFile,
+        sticker: impl Into<crate::input_file::InputFile>,
     ) -> Self {
         Self {
             business_connection_id: None,
@@ -8990,7 +8990,7 @@ impl SendStickerParams {
             message_thread_id: None,
             direct_messages_topic_id: None,
             ephemeral_message_parameters: None,
-            sticker,
+            sticker: sticker.into(),
             emoji: None,
             disable_notification: None,
             protect_content: None,
@@ -9403,7 +9403,7 @@ impl SendVideoParams {
     #[must_use]
     pub fn new(
         chat_id: impl Into<crate::chat_id::ChatId>,
-        video: crate::input_file::InputFile,
+        video: impl Into<crate::input_file::InputFile>,
     ) -> Self {
         Self {
             business_connection_id: None,
@@ -9411,7 +9411,7 @@ impl SendVideoParams {
             message_thread_id: None,
             direct_messages_topic_id: None,
             ephemeral_message_parameters: None,
-            video,
+            video: video.into(),
             duration: None,
             width: None,
             height: None,
@@ -9485,15 +9485,15 @@ impl SendVideoParams {
 
     /// Sets `InputFile or String`.
     #[must_use]
-    pub fn thumbnail(mut self, value: crate::input_file::InputFile) -> Self {
-        self.thumbnail = Some(value);
+    pub fn thumbnail(mut self, value: impl Into<crate::input_file::InputFile>) -> Self {
+        self.thumbnail = Some(value.into());
         self
     }
 
     /// Sets `InputFile or String`.
     #[must_use]
-    pub fn cover(mut self, value: crate::input_file::InputFile) -> Self {
-        self.cover = Some(value);
+    pub fn cover(mut self, value: impl Into<crate::input_file::InputFile>) -> Self {
+        self.cover = Some(value.into());
         self
     }
 
@@ -9669,7 +9669,7 @@ impl SendVideoNoteParams {
     #[must_use]
     pub fn new(
         chat_id: impl Into<crate::chat_id::ChatId>,
-        video_note: crate::input_file::InputFile,
+        video_note: impl Into<crate::input_file::InputFile>,
     ) -> Self {
         Self {
             business_connection_id: None,
@@ -9677,7 +9677,7 @@ impl SendVideoNoteParams {
             message_thread_id: None,
             direct_messages_topic_id: None,
             ephemeral_message_parameters: None,
-            video_note,
+            video_note: video_note.into(),
             duration: None,
             length: None,
             thumbnail: None,
@@ -9735,8 +9735,8 @@ impl SendVideoNoteParams {
 
     /// Sets `InputFile or String`.
     #[must_use]
-    pub fn thumbnail(mut self, value: crate::input_file::InputFile) -> Self {
-        self.thumbnail = Some(value);
+    pub fn thumbnail(mut self, value: impl Into<crate::input_file::InputFile>) -> Self {
+        self.thumbnail = Some(value.into());
         self
     }
 
@@ -9865,7 +9865,7 @@ impl SendVoiceParams {
     #[must_use]
     pub fn new(
         chat_id: impl Into<crate::chat_id::ChatId>,
-        voice: crate::input_file::InputFile,
+        voice: impl Into<crate::input_file::InputFile>,
     ) -> Self {
         Self {
             business_connection_id: None,
@@ -9873,7 +9873,7 @@ impl SendVoiceParams {
             message_thread_id: None,
             direct_messages_topic_id: None,
             ephemeral_message_parameters: None,
-            voice,
+            voice: voice.into(),
             caption: None,
             parse_mode: None,
             caption_entities: None,
@@ -10350,11 +10350,11 @@ impl SetChatPhotoParams {
     #[must_use]
     pub fn new(
         chat_id: impl Into<crate::chat_id::ChatId>,
-        photo: crate::input_file::InputFile,
+        photo: impl Into<crate::input_file::InputFile>,
     ) -> Self {
         Self {
             chat_id: chat_id.into(),
-            photo,
+            photo: photo.into(),
         }
     }
 }
@@ -11014,8 +11014,8 @@ impl SetStickerSetThumbnailParams {
 
     /// Sets `InputFile or String`.
     #[must_use]
-    pub fn thumbnail(mut self, value: crate::input_file::InputFile) -> Self {
-        self.thumbnail = Some(value);
+    pub fn thumbnail(mut self, value: impl Into<crate::input_file::InputFile>) -> Self {
+        self.thumbnail = Some(value.into());
         self
     }
 }
@@ -11144,8 +11144,8 @@ impl SetWebhookParams {
 
     /// Sets `InputFile`.
     #[must_use]
-    pub fn certificate(mut self, value: crate::input_file::InputFile) -> Self {
-        self.certificate = Some(value);
+    pub fn certificate(mut self, value: impl Into<crate::input_file::InputFile>) -> Self {
+        self.certificate = Some(value.into());
         self
     }
 
@@ -11629,7 +11629,7 @@ impl UpgradeGiftParams {
 /// Use this method to upload a file with a sticker for later use in the createNewStickerSet ,
 /// addStickerToSet , or replaceStickerInSet methods (the file can be used multiple times). Returns
 /// the uploaded File on success.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct UploadStickerFileParams {
     /// User identifier of sticker file owner
     pub user_id: i64,
@@ -11645,12 +11645,12 @@ impl UploadStickerFileParams {
     #[must_use]
     pub fn new(
         user_id: impl Into<i64>,
-        sticker: crate::input_file::InputFile,
+        sticker: impl Into<crate::input_file::InputFile>,
         sticker_format: impl Into<String>,
     ) -> Self {
         Self {
             user_id: user_id.into(),
-            sticker,
+            sticker: sticker.into(),
             sticker_format: sticker_format.into(),
         }
     }
